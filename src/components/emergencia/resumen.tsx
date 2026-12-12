@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { Cifra } from "@/components/base/cifra";
@@ -72,6 +72,14 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
               />
             </div>
           </Rise>
+          <Rise when="mount" delay={0.6}>
+            <div className="mt-8">
+              <Link href={`${base}/mapa`} className={button({ variant: "outlineLight" })}>
+                <MapPin className="size-4" aria-hidden />
+                Ver el mapa de los {emergencia.municipios.length} municipios
+              </Link>
+            </div>
+          </Rise>
         </section>
       </div>
 
@@ -134,7 +142,12 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
               id="falta"
               title="Lo que todavía falta"
               lead="Lo que pidieron las alcaldías en su evaluación de daños y nadie ha terminado de comprar."
-              action={<SeeAll href={`${base}/territorio`}>Ver todo el territorio</SeeAll>}
+              action={
+                <div className="flex flex-wrap gap-3">
+                  <SeeAll href={`${base}/mapa`}>Ver el mapa</SeeAll>
+                  <SeeAll href={`${base}/territorio`}>Ver todo el territorio</SeeAll>
+                </div>
+              }
             >
               <ul className={rows}>
                 {pendientes.map((necesidad) => (

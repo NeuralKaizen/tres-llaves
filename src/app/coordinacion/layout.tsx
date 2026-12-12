@@ -6,6 +6,7 @@ const TABS = [
   { href: "/coordinacion/caja", label: "Caja" },
   { href: "/coordinacion/pagos", label: "Pagos" },
   { href: "/coordinacion/giros", label: "Giros" },
+  { href: "/coordinacion/proveedores", label: "Proveedores" },
   { href: "/coordinacion/bitacora", label: "Bitácora" },
 ];
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { Foto } from "@/components/base/foto";
@@ -38,6 +38,10 @@ export function Portada() {
           <div className="mt-10 flex flex-wrap gap-3">
             <Link href="/emergencias/terremoto-2026" className={button({ variant: "light", size: "lg" })}>
               Seguir el terremoto
+            </Link>
+            <Link href="/emergencias/terremoto-2026/mapa" className={button({ variant: "outlineLight", size: "lg" })}>
+              <MapPin className="size-4" aria-hidden />
+              Ver el mapa
             </Link>
             <Link href="#como-funciona" className={button({ variant: "outlineLight", size: "lg" })}>
               Cómo funciona

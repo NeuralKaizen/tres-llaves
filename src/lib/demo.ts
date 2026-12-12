@@ -189,11 +189,13 @@ export function setPcts(emergencia: EmergenciaId, pcts: Partial<Record<RubroId, 
   }));
 }
 
-export function addProvider(provider: Provider, emergencia: EmergenciaId) {
+/** Guarda una empresa en el registro. `por` es la entidad que la inscribió, si no se inscribió ella misma. */
+export function addProvider(provider: Provider, emergencia: EmergenciaId, por?: string) {
+  const quedo = provider.status === "validado" ? "quedó validada" : provider.status === "revision" ? "quedó en revisión" : "fue rechazada";
   update((current) => ({
     ...current,
     providers: [provider, ...current.providers.filter((item) => item.nit !== provider.nit)],
-    log: [{ emergencia, at: nowIso(), who: provider.name, what: `Se inscribió como proveedor: ${provider.status === "validado" ? "quedó validada" : provider.status === "revision" ? "quedó en revisión" : "fue rechazada"}` }, ...current.log],
+    log: [{ emergencia, at: nowIso(), who: por ?? provider.name, what: por ? `Inscribió a ${provider.name} como proveedor: ${quedo}` : `Se inscribió como proveedor: ${quedo}` }, ...current.log],
   }));
 }
 
