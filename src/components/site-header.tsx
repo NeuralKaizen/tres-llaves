@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
-import Link from "next/link";
+import { NavLink } from "@/components/motion/curtain";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
@@ -31,21 +31,21 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
             <ul className="flex items-center gap-1">
               {NAV.map((item) => (
                 <li key={item.href}>
-                  <Link
+                  <NavLink
                     href={item.href}
                     className="group relative block px-3 py-2 text-[15px] font-medium text-white/85 transition-colors hover:text-white"
                   >
                     {item.label}
                     <span className="absolute inset-x-3 bottom-0.5 h-px origin-left scale-x-0 bg-maiz-400 transition-transform duration-500 ease-salida group-hover:scale-x-100" />
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </ul>
           </nav>
           <div className="ml-auto hidden sm:block lg:ml-0">
-<Link href="/recibidos" className={button({ variant: "light", size: "sm" })}>
+<NavLink href="/recibidos" className={button({ variant: "light", size: "sm" })}>
             Confirmar una entrega
-          </Link>
+          </NavLink>
           </div>
           <MobileMenu open={open} setOpen={setOpen} light />
         </div>
@@ -63,7 +63,7 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
               const active = path.startsWith(item.href);
               return (
                 <li key={item.href}>
-                  <Link
+                  <NavLink
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`block rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${
@@ -71,16 +71,16 @@ export function SiteHeader({ variant = "solid" }: { variant?: "overlay" | "solid
                     }`}
                   >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 </li>
               );
             })}
           </ul>
         </nav>
         <div className="ml-auto hidden sm:block lg:ml-0">
-<Link href="/recibidos" className={button({ variant: "primary", size: "sm" })}>
+<NavLink href="/recibidos" className={button({ variant: "primary", size: "sm" })}>
           Confirmar una entrega
-        </Link>
+        </NavLink>
         </div>
         <MobileMenu open={open} setOpen={setOpen} />
       </div>
@@ -104,9 +104,9 @@ function MobileMenu({ open, setOpen, light = false }: { open: boolean; setOpen: 
           <ul>
             {NAV.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-[16px] font-medium hover:bg-bosque-50">
+                <NavLink href={item.href} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-[16px] font-medium hover:bg-bosque-50">
                   {item.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>

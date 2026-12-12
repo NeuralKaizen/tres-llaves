@@ -23,6 +23,7 @@
   --color-alerta-50: #fbeeec;
 
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-cortina: cubic-bezier(0.77, 0, 0.18, 1);
 }
 
 @theme inline {
@@ -91,4 +92,43 @@
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* Lenis: scroll suave sin pelear con el scroll nativo */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* La foto del inicio respira despacio mientras nadie la mueve */
+@keyframes ken-burns {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+@utility animate-ken-burns {
+  animation: ken-burns 22s ease-in-out infinite alternate;
+}
+
+/* Algo que espera: un anillo que late suave alrededor */
+@keyframes espera {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(242 181 68 / 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 10px rgb(242 181 68 / 0);
+  }
+}
+@utility animate-espera {
+  animation: espera 2.2s ease-out infinite;
 }

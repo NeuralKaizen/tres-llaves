@@ -53,6 +53,8 @@ export interface PriceRef {
   id: string;
   name: string;
   per: string;
+  /** Lo que cobra cada proveedor de referencia, por unidad. */
+  points: number[];
   median: number;
   suppliers: number;
   invoices: number;
@@ -64,11 +66,61 @@ export interface PriceRef {
 export const PRICE_TOLERANCE = 0.15;
 
 export const PRICE_REFS: PriceRef[] = [
-  { id: "agua", name: "Kit de agua", per: "kit", median: 20000, suppliers: 6, invoices: 14, contracts: 9, match: /agua/i },
-  { id: "botiquin", name: "Botiquín", per: "botiquín", median: 300000, suppliers: 4, invoices: 6, contracts: 5, match: /botiqu/i },
-  { id: "aseo", name: "Kit de aseo", per: "kit", median: 40000, suppliers: 5, invoices: 9, contracts: 7, match: /aseo|higiene/i },
-  { id: "mercado", name: "Mercado familiar", per: "mercado", median: 155000, suppliers: 7, invoices: 17, contracts: 12, match: /mercado|v[ií]veres/i },
-  { id: "carpa", name: "Carpa familiar", per: "carpa", median: 1250000, suppliers: 3, invoices: 4, contracts: 3, match: /carpa|toldo/i },
+  {
+    id: "agua",
+    name: "Kit de agua",
+    per: "kit",
+    points: [18400, 19300, 19800, 20200, 21000, 22100],
+    median: 20000,
+    suppliers: 6,
+    invoices: 14,
+    contracts: 9,
+    match: /agua/i,
+  },
+  {
+    id: "botiquin",
+    name: "Botiquín",
+    per: "botiquín",
+    points: [282000, 296000, 304000, 318000],
+    median: 300000,
+    suppliers: 4,
+    invoices: 6,
+    contracts: 5,
+    match: /botiqu/i,
+  },
+  {
+    id: "aseo",
+    name: "Kit de aseo",
+    per: "kit",
+    points: [37500, 38900, 40000, 41800, 43200],
+    median: 40000,
+    suppliers: 5,
+    invoices: 9,
+    contracts: 7,
+    match: /aseo|higiene/i,
+  },
+  {
+    id: "mercado",
+    name: "Mercado familiar",
+    per: "mercado",
+    points: [146000, 150500, 153000, 155000, 158000, 161500, 166000],
+    median: 155000,
+    suppliers: 7,
+    invoices: 17,
+    contracts: 12,
+    match: /mercado|v[ií]veres/i,
+  },
+  {
+    id: "carpa",
+    name: "Carpa familiar",
+    per: "carpa",
+    points: [1180000, 1250000, 1310000],
+    median: 1250000,
+    suppliers: 3,
+    invoices: 4,
+    contracts: 3,
+    match: /carpa|toldo/i,
+  },
 ];
 
 export const priceRefFor = (description: string) => PRICE_REFS.find((ref) => ref.match.test(description));
@@ -186,6 +238,7 @@ export type CheckId = "cufe" | "unico" | "proveedor" | "precio" | "cuadre" | "re
 
 export interface PriceDetail {
   unitPrice: number;
+  points: number[];
   median: number;
   suppliers: number;
   diff: number;
@@ -197,6 +250,10 @@ export interface InvoiceCheck extends Check {
   label: string;
   /** Nombre corto de la alerta cuando la revisión frena. */
   alert: string;
+  /** Lo que dice el sello que cae sobre la factura si frena. */
+  stamp: string;
+  /** Nota al margen de la factura, junto a lo revisado. */
+  note?: string;
   source: string;
   price?: PriceDetail;
 }
@@ -213,6 +270,7 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
     id: "cufe",
     label: "CUFE válido ante la DIAN",
     alert: "CUFE no válido",
+    stamp: "CUFE no válido",
     source: "DIAN (simulado)",
     state: validCufe ? "girada" : "frenada",
     text: validCufe
@@ -228,6 +286,8 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
     id: "unico",
     label: "CUFE no cobrado antes",
     alert: "Factura repetida",
+    stamp: "Factura repetida",
+    note: elsewhere && beforeRow ? `Ya cobrada en la entrega ${beforeRow.delivery.n}` : undefined,
     source: "Facturas de la plataforma",
     state: elsewhere ? "frenada" : "girada",
     text: elsewhere
@@ -245,6 +305,7 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
     id: "proveedor",
     label: "Proveedor validado",
     alert: sameIssuer ? "Proveedor atípico" : "Otro proveedor",
+    stamp: sameIssuer ? "Proveedor atípico" : "Otro proveedor",
     source: "RUES, DIAN y SECOP",
     state: sameIssuer && provider?.status === "validado" ? "girada" : "frenada",
     text: !sameIssuer
@@ -265,6 +326,7 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
       id: "precio",
       label: "Precio frente a la mediana",
       alert: "Sin precio de referencia",
+      stamp: "Sin referencia",
       source: "Facturas de la plataforma y SECOP",
       state: "frenada",
       text: `No hay precio de referencia para «${worst?.line.description ?? "este ítem"}»: lo revisa una persona`,
@@ -283,7 +345,9 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
       source: "Facturas de la plataforma y SECOP",
       state: over ? "frenada" : "girada",
       text: `${over ? "Cobra " : ""}${pesos(line.unitPrice)} por ${ref.per}: ${where}`,
-      price: { unitPrice: line.unitPrice, median: ref.median, suppliers: ref.suppliers, diff, per: ref.per },
+      stamp: `Sobrecosto +${Math.round(diff * 100)} %`,
+      note: `Mediana ${pesos(ref.median)}`,
+      price: { unitPrice: line.unitPrice, points: ref.points, median: ref.median, suppliers: ref.suppliers, diff, per: ref.per },
     });
   }
 
@@ -294,6 +358,8 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
     id: "cuadre",
     label: "Lo facturado no pasa de lo asignado",
     alert: "Facturado de más",
+    stamp: `${money(extra > 0 ? extra : 0)} de más`,
+    note: `Asignado ${money(assigned)}`,
     source: "Cuadre de la asignación",
     state: extra > 0.0001 ? "frenada" : "girada",
     text:
@@ -307,6 +373,7 @@ export function verifyInvoice(doc: InvoiceDoc, row: Row, charged: Charged[], rec
     id: "recibido",
     label: "Recibido adjunto",
     alert: "Sin recibido",
+    stamp: "Sin recibido",
     source: receipt ? "Adjunto a la factura" : "Recibidos",
     state: receipt ? "girada" : "espera",
     text: receipt ? `Constancia de recibido adjunta: ${receipt}` : "Sin constancia: el recibido llegará con el código de quien recibe",
@@ -479,7 +546,7 @@ export const RECENT_ALERTS: RecentAlert[] = [
     held: 13.8,
     heldLabel: "retenidos; lo facturado pasa de lo asignado en $3,8 M",
     facts: [],
-    price: { unitPrice: 27600, median: 20000, suppliers: 6, diff: 0.38, per: "kit" },
+    price: { unitPrice: 27600, points: [18400, 19300, 19800, 20200, 21000, 22100], median: 20000, suppliers: 6, diff: 0.38, per: "kit" },
   },
   {
     id: "agua-tado-repetida",

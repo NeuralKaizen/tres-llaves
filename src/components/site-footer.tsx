@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink } from "@/components/motion/curtain";
 
 import { Logo, NAV } from "@/components/brand";
 
@@ -18,9 +18,9 @@ export function SiteFooter() {
           <ul className="mt-4 space-y-2.5 text-[15px]">
             {NAV.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="text-white/80 transition-colors hover:text-maiz-400">
+                <NavLink href={item.href} className="text-white/80 transition-colors hover:text-maiz-400">
                   {item.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>

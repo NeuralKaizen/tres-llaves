@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Figtree, Outfit } from "next/font/google";
 
+import { Providers } from "@/components/motion/providers";
+
 import "./globals.css";
 
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
@@ -15,7 +17,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body className={`${outfit.variable} ${figtree.variable} antialiased`}>{children}</body>
+      <body className={`${outfit.variable} ${figtree.variable} antialiased`}>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
