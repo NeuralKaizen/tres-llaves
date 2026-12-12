@@ -89,8 +89,10 @@ export function EmergenciaBand({ id }: { id: string }) {
     { href: base, label: "Resumen", exact: true },
     { href: `${base}/plata`, label: "La plata" },
     { href: `${base}/territorio`, label: "Territorio" },
+    { href: `${base}/mapa`, label: "Mapa" },
     { href: `${base}/pagos`, label: "Pagos" },
     ...(emergencia.status === "activa" ? [{ href: `${base}/convocatorias`, label: "Convocatorias" }] : []),
+    { href: `${base}/precios`, label: "Precios" },
     { href: `${base}/calificacion`, label: "Calificación" },
   ];
   return (

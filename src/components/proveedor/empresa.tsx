@@ -11,7 +11,7 @@ import { PageIntro } from "@/components/base/seccion";
 import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { EMERGENCIAS, HOY } from "@/lib/datos";
 import { addProvider, signIn } from "@/lib/demo";
-import { dateLong, money, RUBRO_IDS, rubroName, type Provider } from "@/lib/llaves";
+import { capFor, dateLong, money, RUBRO_IDS, rubroName, type Provider } from "@/lib/llaves";
 import { consultarProveedor, type Avance } from "@/lib/motor/consulta";
 import { FUENTES } from "@/lib/motor/perfil";
 import { easeSalida } from "@/lib/motion";
@@ -49,7 +49,11 @@ export function ProveedorEmpresa() {
 
 /* ---------- La inscripción ---------- */
 
-function Inscripcion({ onSaved }: { onSaved: () => void }) {
+/**
+ * El formulario de inscripción. Lo usa la empresa que se inscribe sola y, con `entidad`, quien compra o coordina
+ * para inscribir a un proveedor: pasa por las mismas revisiones y queda en la bitácora quién lo inscribió.
+ */
+export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider) => void; entidad?: string }) {
   const { emergencia, demo, view } = useProveedor();
   const router = useRouter();
   const siguiente = useSearchParams().get("siguiente");
@@ -116,11 +120,21 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
   };
   const guardar = () => {
     if (!resultado) return;
+    if (entidad) {
+      addProvider(resultado.provider, emergencia.id, entidad);
+      turno.current += 1;
+      setBorrador(BORRADOR_VACIO);
+      setResultado(null);
+      setIntento(false);
+      setAviso(null);
+      onSaved(resultado.provider);
+      return;
+    }
     addProvider(resultado.provider, emergencia.id);
     signIn({ account: "empresa-nueva", nit: resultado.provider.nit });
     if (siguiente?.startsWith("/proveedor")) router.push(siguiente);
     else {
-      onSaved();
+      onSaved(resultado.provider);
       window.scrollTo({ top: 0 });
     }
   };
@@ -130,6 +144,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
 
   return (
     <div>
+      {entidad ? null : (
       <PageIntro
         title="Inscribe tu empresa"
         lead={
@@ -138,8 +153,16 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
             : "Llena tu expediente. La plataforma consulta en vivo el RUES, SECOP, la Procuraduría, la Contaduría y la Contraloría, y compara lo que vendes con tu actividad registrada. Cada revisión deja su sello."
         }
       />
+      )}
 
-      <Franja tono="blanco" id="expediente">
+      <Franja tono="blanco" id={entidad ? "inscribir" : "expediente"} ultima={Boolean(entidad)}>
+        {entidad ? (
+          <Encabezado
+            id="inscribir"
+            title="Inscribe un proveedor"
+            lead="Si una empresa todavía no está en el registro, la puedes inscribir tú. Pasa por las mismas revisiones que si se inscribiera sola: RUES, SECOP, Procuraduría, Contaduría y Contraloría, en vivo. En la bitácora queda quién la inscribió."
+          />
+        ) : null}
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-20">
           <div>
             <div className="mb-8 flex flex-wrap items-center gap-3">
@@ -208,7 +231,20 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                 </Campo>
               </div>
               <div className="sm:col-span-2">
-                <Campo id="sells" label="Qué vendes" hint={vivo ? "En tus palabras. Se compara con la actividad que registraste en la cámara de comercio." : "En tus palabras. Jev lo compara con la actividad de tu RUT."} error={ver("sells")}>
+                <Campo
+                  id="sells"
+                  label={entidad ? "Qué vende" : "Qué vendes"}
+                  hint={
+                    entidad
+                      ? vivo
+                        ? "En pocas palabras. Se compara con la actividad que registró en la cámara de comercio."
+                        : "En pocas palabras. Jev lo compara con la actividad de su RUT."
+                      : vivo
+                        ? "En tus palabras. Se compara con la actividad que registraste en la cámara de comercio."
+                        : "En tus palabras. Jev lo compara con la actividad de tu RUT."
+                  }
+                  error={ver("sells")}
+                >
                   <input
                     id="sells"
                     className={field}
@@ -220,7 +256,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                 </Campo>
               </div>
               <fieldset className="sm:col-span-2">
-                <legend className={fieldLabel}>Rubros en los que vendes</legend>
+                <legend className={fieldLabel}>{entidad ? "Rubros en los que vende" : "Rubros en los que vendes"}</legend>
                 <div className="flex flex-wrap gap-2.5">
                   {RUBRO_IDS.map((rubro) => {
                     const Icon = RUBRO_ICONS[rubro];
@@ -251,11 +287,11 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                       : resultado
                         ? "Si cambias algo, el expediente vuelve a revisarse."
                         : vivo
-                          ? "Tu NIT se consulta en vivo en las fuentes oficiales con Croma. Puede tardar hasta dos minutos."
+                          ? `${entidad ? "El NIT" : "Tu NIT"} se consulta en vivo en las fuentes oficiales con Croma. Puede tardar hasta dos minutos.`
                           : "Esta empresa es inventada para la demo: sus consultas son simuladas. Toman un par de segundos."}
                 </p>
                 <button type="submit" disabled={Boolean(avance)} className={button({ variant: resultado ? "secondary" : "primary", size: "lg" })}>
-                  {avance ? "Consultando" : resultado ? "Revisar otra vez" : "Revisar mi empresa"}
+                  {avance ? "Consultando" : resultado ? "Revisar otra vez" : entidad ? "Revisar la empresa" : "Revisar mi empresa"}
                 </button>
               </div>
             </form>
@@ -270,19 +306,22 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
               >
                 <p className="text-[14px] font-medium text-niebla">Resultado</p>
                 <h3 className="mt-2 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-tinta">
-                  {resultado.provider.status === "validado"
-                    ? "Tu empresa pasó las revisiones"
-                    : resultado.provider.status === "revision"
-                      ? "Tu empresa queda en revisión"
-                      : "Tu empresa no pasó las revisiones"}
+                  {entidad ? "La empresa" : "Tu empresa"}{" "}
+                  {resultado.provider.status === "validado" ? "pasó las revisiones" : resultado.provider.status === "revision" ? "queda en revisión" : "no pasó las revisiones"}
                 </h3>
                 <p className="mt-3 max-w-[36rem] text-[16px] leading-relaxed text-niebla">
-                  {resultado.rule}.
-                  {resultado.provider.status === "revision"
-                    ? " Puedes inscribirte y postularte; antes de que te asignen, una persona revisa tu expediente."
-                    : resultado.provider.status === "rechazado"
-                      ? " Tu expediente queda guardado con lo que respondieron las fuentes, a la vista de quien compra."
-                      : " Ya puedes postularte a las convocatorias de tus rubros."}
+                  {entidad ? capFor(resultado.provider, emergencia.start).rule : resultado.rule}.
+                  {entidad
+                    ? resultado.provider.status === "revision"
+                      ? " Puede quedar inscrita y postularse; antes de asignarle, una persona revisa su expediente."
+                      : resultado.provider.status === "rechazado"
+                        ? " Su expediente queda guardado con lo que respondieron las fuentes, a la vista de quien compra."
+                        : " Ya puede postularse a las convocatorias de sus rubros."
+                    : resultado.provider.status === "revision"
+                      ? " Puedes inscribirte y postularte; antes de que te asignen, una persona revisa tu expediente."
+                      : resultado.provider.status === "rechazado"
+                        ? " Tu expediente queda guardado con lo que respondieron las fuentes, a la vista de quien compra."
+                        : " Ya puedes postularte a las convocatorias de tus rubros."}
                 </p>
                 {resultado.provider.status !== "validado" ? (
                   <ul className="mt-4 space-y-1.5">
@@ -297,10 +336,12 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                 ) : null}
                 <div className="mt-7 flex flex-wrap items-center gap-4">
                   <button type="button" onClick={guardar} className={button({ variant: "go", size: "lg" })}>
-                    {siguiente ? "Guardar y volver a la convocatoria" : "Guardar mi inscripción"}
+                    {entidad ? "Guardar en el registro" : siguiente ? "Guardar y volver a la convocatoria" : "Guardar mi inscripción"}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </button>
-                  <span className="text-[14px] text-niebla">Entras al panel como {resultado.provider.name.replace(/\.$/, "")}.</span>
+                  <span className="text-[14px] text-niebla">
+                    {entidad ? `Queda en el registro, inscrita por ${entidad}.` : `Entras al panel como ${resultado.provider.name.replace(/\.$/, "")}.`}
+                  </span>
                 </div>
               </motion.div>
             ) : null}
@@ -321,6 +362,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
         </div>
       </Franja>
 
+      {entidad ? null : (
       <Franja tono="piedra" id="tope" ultima>
         <Encabezado
           id="tope"
@@ -334,6 +376,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
           track="bg-white"
         />
       </Franja>
+      )}
     </div>
   );
 }

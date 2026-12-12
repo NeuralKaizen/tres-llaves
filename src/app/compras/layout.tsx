@@ -4,6 +4,7 @@ const TABS = [
   { href: "/compras", label: "Hoy", exact: true },
   { href: "/compras/comprar", label: "Comprar" },
   { href: "/compras/convocatorias", label: "Convocatorias y ofertas" },
+  { href: "/compras/proveedores", label: "Proveedores" },
   { href: "/compras/pagos", label: "Mis pagos" },
   { href: "/compras/aporte", label: "Mi aporte" },
 ];
