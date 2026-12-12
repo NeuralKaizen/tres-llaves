@@ -3,6 +3,8 @@
 
 import { EMERGENCIAS } from "@/lib/datos";
 import { money, number, type Check, type RubroId } from "@/lib/llaves";
+import { referenciaDeItem } from "@/lib/motor/precios";
+import { baseActual } from "@/lib/motor/precios-vivos";
 import { revisarConvocatoria } from "@/lib/revisiones";
 import type { ActorVista, ConvocatoriaVista, NecesidadVista, OfertaVista, Pago, RubroVista, Vista } from "@/lib/vista";
 
@@ -199,8 +201,13 @@ export const nuevaConvocatoriaId = (necesidad: string) => `conv-${necesidad}-${D
 export const pendientes = (view: Vista) =>
   view.necesidades.filter((necesidad) => necesidad.pending > 0).sort((a, b) => b.pending / b.qty - a.pending / a.qty);
 
-/** El precio de referencia sugerido: la mediana de lo que se ha pagado por lo mismo, primero en esta emergencia. */
-export function precioSugerido(view: Vista, rubro: RubroId, unit: string): { price: number; n: number; where: "esta" | "otras" | "ninguna" } {
+/**
+ * El precio de referencia sugerido: la mediana de la base de precios si cubre el producto; si no, la mediana de lo
+ * que se ha pagado por lo mismo, primero en esta emergencia.
+ */
+export function precioSugerido(view: Vista, rubro: RubroId, unit: string): { price: number; n: number; where: "base" | "esta" | "otras" | "ninguna" } {
+  const enBase = referenciaDeItem(baseActual().rows, itemSugerido(view, rubro, unit), view.emergencia.municipios[0]?.department ?? "Nacional");
+  if (enBase) return { price: Math.round(enBase.precio), n: enBase.n, where: "base" };
   const here = view.asignaciones.filter((item) => item.rubro === rubro && item.unit === unit).map((item) => item.unitPrice);
   if (here.length) return { price: Math.round(median(here)), n: here.length, where: "esta" };
   const others = EMERGENCIAS.flatMap((emergencia) => emergencia.asignaciones)

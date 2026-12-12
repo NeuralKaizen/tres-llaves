@@ -1,12 +1,12 @@
 "use client";
 
-import { Check as CheckIcon, X } from "lucide-react";
+import { Check as CheckIcon, Eye, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { dateLong, money, rubroName, type Check, type ProviderStatus, type RubroId } from "@/lib/llaves";
 import { easeSalida } from "@/lib/motion";
 import { digitsOf, formatNit } from "@/lib/proveedor/inscripcion";
-import { card } from "@/lib/ui";
+import { card, chip } from "@/lib/ui";
 
 import { Sello } from "./capitulo";
 
@@ -23,14 +23,31 @@ export interface DatosExpediente {
 function selloDe(check: Check): string {
   const source = check.source ?? "";
   if (source === "Jev") return `Jev ${check.text.match(/(\d+)\s*%/)?.[1] ?? ""} %`;
+  if (source === "RUES") return /constituy/i.test(check.text) ? "Fecha" : /actividad/i.test(check.text) ? "CIIU" : "RUES";
   if (source.includes("RUES")) return /constituy|matricul/i.test(check.text) ? "Fecha" : "RUES";
   if (source.includes("DIAN")) return "DIAN";
+  if (source === "Contraloría") return "Fiscal";
+  if (source === "Contaduría") return "Morosos";
   if (/Procuradur|Contralor/.test(source)) return "Sanciones";
   if (source.includes("SECOP")) return "SECOP";
   return "Formulario";
 }
 
 const PENDIENTES = ["RUES", "DIAN", "Procuraduría y Contraloría", "Jev"];
+
+/** Una fuente oficial mientras se consulta en vivo. */
+export interface FuenteEnCurso {
+  name: string;
+  what: string;
+  estado?: "consultando" | "lista" | "error" | "no_aplica";
+}
+
+const EN_CURSO: Record<NonNullable<FuenteEnCurso["estado"]>, { word: string; tone: "ok" | "espera" | "alerta" | undefined }> = {
+  consultando: { word: "Consultando", tone: "espera" },
+  lista: { word: "Respondió", tone: "ok" },
+  error: { word: "Sin respuesta", tone: "alerta" },
+  no_aplica: { word: "No aplica", tone: undefined },
+};
 
 const FINAL: Record<ProviderStatus, { word: string; state: "girada" | "espera" | "frenada" }> = {
   validado: { word: "Validada", state: "girada" },
@@ -52,8 +69,14 @@ export function Expediente({
   cap,
   emergenciaName,
   still = false,
+  pendientes = PENDIENTES,
+  enCurso,
 }: {
   datos: DatosExpediente;
+  /** Lo que se va a revisar, mientras no hay revisiones. */
+  pendientes?: string[];
+  /** Las fuentes de una consulta en vivo que está corriendo. */
+  enCurso?: FuenteEnCurso[];
   checks?: Check[];
   status?: ProviderStatus;
   cap?: number;
@@ -93,7 +116,7 @@ export function Expediente({
       </dl>
 
       <div className="mt-7 border-t border-dashed border-linea pt-6">
-        <p className="text-[14px] font-medium text-niebla">{checks?.length ? "Revisiones" : "Lo que se va a revisar"}</p>
+        <p className="text-[14px] font-medium text-niebla">{checks?.length ? "Revisiones" : enCurso ? "Consultando las fuentes oficiales" : "Lo que se va a revisar"}</p>
         <ul className="mt-4 space-y-4">
           {checks?.length
             ? checks.map((check, index) => (
@@ -109,12 +132,32 @@ export function Expediente({
                     <span className="block text-[14.5px] leading-snug text-tinta">{check.text}</span>
                   </span>
                   <Sello state={check.state} size="sm" delay={index * PASO + 0.2} still={still} rotate={index % 2 ? 4 : -6}>
-                    {check.state === "girada" ? <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden /> : <X className="size-3.5" strokeWidth={3} aria-hidden />}
+                    {check.state === "girada" ? (
+                      <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden />
+                    ) : check.state === "espera" ? (
+                      <Eye className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    ) : (
+                      <X className="size-3.5" strokeWidth={3} aria-hidden />
+                    )}
                     {selloDe(check)}
                   </Sello>
                 </motion.li>
               ))
-            : PENDIENTES.map((name) => (
+            : enCurso
+              ? enCurso.map((fuente) => (
+                  <li key={`${fuente.name}-${fuente.what}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                    <span className="min-w-0">
+                      <span className="block text-[14.5px] text-tinta">{fuente.name}</span>
+                      <span className="block text-[12.5px] leading-snug text-niebla">{fuente.what}</span>
+                    </span>
+                    {fuente.estado ? (
+                      <span className={chip(EN_CURSO[fuente.estado].tone)}>{EN_CURSO[fuente.estado].word}</span>
+                    ) : (
+                      <span className="h-7 w-20 rounded-[8px] border-2 border-dashed border-linea" aria-hidden />
+                    )}
+                  </li>
+                ))
+              : pendientes.map((name) => (
                 <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
                   <span className="text-[14.5px] text-niebla">{name}</span>
                   <span className="h-7 w-20 rounded-[8px] border-2 border-dashed border-linea" aria-hidden />

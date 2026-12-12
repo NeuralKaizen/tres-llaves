@@ -1,12 +1,14 @@
 // Las revisiones antes de comprometer plata: al publicar una convocatoria y al postularse a una.
 // Funciones puras: reciben lo que necesitan y devuelven las revisiones, cada una con su fuente.
 
-import { capFor, money, pesos, type Check, type KeyState, type Provider } from "@/lib/llaves";
+import { capFor, money, type Check, type KeyState, type Provider } from "@/lib/llaves";
+import { revisarPrecio, type OrigenBase, type RefConvocatoria } from "@/lib/motor/precios";
 
-/** Una oferta salta cuando cobra más de 15 % sobre el precio de referencia. */
+/**
+ * Para lo que la base de precios todavía no cubre: una oferta salta cuando cobra más de 15 % sobre el precio de
+ * referencia de la convocatoria. Lo que la base sí cubre usa su mediana y su techo (src/lib/motor/precios.ts).
+ */
 export const PRICE_TOLERANCE = 0.15;
-
-const pct = (value: number) => `${Math.round(Math.abs(value) * 100)} %`;
 
 /** La peor de las revisiones: si una frena, frena todo; si una espera, espera. */
 export function worst(checks: Check[]): KeyState {
@@ -24,8 +26,10 @@ export interface OfertaInput {
 
 export interface OfertaContext {
   provider: Provider | undefined;
-  /** Precio de referencia por unidad de la convocatoria, en pesos. */
-  refPrice: number;
+  /** La referencia de precio de la convocatoria: mediana, techo y de dónde sale. */
+  ref: RefConvocatoria;
+  /** De dónde se leyó la base de precios. */
+  origen: OrigenBase;
   unit: string;
   /** Cuánto pide la convocatoria. */
   wanted: number;
@@ -56,23 +60,8 @@ export function revisarOferta(oferta: OfertaInput, context: OfertaContext): Chec
         },
   );
 
-  const diff = oferta.unitPrice / context.refPrice - 1;
-  checks.push(
-    diff > PRICE_TOLERANCE
-      ? {
-          text: `Cobra ${pesos(oferta.unitPrice)} por unidad: ${pct(diff)} más que el precio de referencia de ${pesos(context.refPrice)}`,
-          source: "Facturas y SECOP",
-          state: "frenada",
-        }
-      : {
-          text:
-            Math.abs(diff) < 0.01
-              ? `${pesos(oferta.unitPrice)} por unidad, igual al precio de referencia`
-              : `${pesos(oferta.unitPrice)} por unidad, ${pct(diff)} ${diff > 0 ? "sobre" : "por debajo de"} la referencia`,
-          source: "Facturas y SECOP",
-          state: "girada",
-        },
-  );
+  // Verde hasta la mediana más 10 %, amarillo (pide justificación) hasta el techo, rojo por encima.
+  checks.push(revisarPrecio(oferta.unitPrice, context.ref, context.origen));
 
   const { cap } = capFor(provider, context.start);
   const room = cap - context.alreadyAssigned;

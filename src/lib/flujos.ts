@@ -10,6 +10,7 @@ import { findAccount, type Account } from "@/lib/cuentas";
 import { HOY, type Asignacion, type EmergenciaId, type Invoice } from "@/lib/datos";
 import { update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
 import { KEYS, money, phaseOf, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
+import { usePrecios } from "@/lib/motor/precios-vivos";
 import { worst } from "@/lib/revisiones";
 import { findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
 
@@ -18,7 +19,9 @@ import { findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVi
 /** La vista en vivo de una emergencia. */
 export function useVista(id: EmergenciaId): Vista {
   const demo = useDemo();
-  return useMemo(() => vistaOf(id, demo), [id, demo]);
+  // La base de precios llega de ClickHouse después del primer render: la vista se recalcula cuando llega.
+  const base = usePrecios();
+  return useMemo(() => vistaOf(id, demo, base), [id, demo, base]);
 }
 
 /** Quién entró, si alguien entró. */
@@ -80,7 +83,7 @@ export function aprobarCupo(pago: Pago, who: string) {
  * Asigna una convocatoria a una oferta: crea la asignación con dos entregas (una si es pequeña), gira la
  * llave de Cupo y deja Datos y Recibido esperando.
  */
-export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, oferta: OfertaVista, who: string): Asignacion | null {
+export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, oferta: OfertaVista, who: string, motivo?: string): Asignacion | null {
   const necesidad = convocatoria.necesidadVista;
   if (!necesidad || !convocatoria.rubro) return null;
   // La llave de Cupo no gira sin tope libre en el rubro ni saldo de quien compra, venga de donde venga la llamada
@@ -115,7 +118,14 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
         amount: (qty * oferta.unitPrice) / 1e6,
         code: String(5000 + ((seq + index) * 37) % 4000),
         keys: {
-          cupo: { state: "girada", checks: [ok("Había cupo en el rubro", "Cupo dinámico"), ok(`${who} aprobó la asignación hoy`, "Firma del ordenador del gasto")] },
+          cupo: {
+            state: "girada",
+            checks: [
+              ok("Había cupo en el rubro", "Cupo dinámico"),
+              ok(`${who} aprobó la asignación hoy`, "Firma del ordenador del gasto"),
+              ...(motivo ? [ok(`Justificó la asignación: ${motivo}`, "Comparación de ofertas")] : []),
+            ],
+          },
           datos: { state: "espera", checks: [ok("Proveedor validado", "RUES, DIAN y SECOP"), { text: "La factura electrónica no ha llegado", state: "espera" }] },
           recibido: { state: "espera", checks: [{ text: "La entrega no ha llegado", state: "espera" }] },
         },
@@ -132,7 +142,7 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
         emergencia: view.emergencia.id,
         at: nowIso(),
         who,
-        what: `Asignó ${oferta.qty.toLocaleString("es-CO")} ${convocatoria.unit} para ${necesidad.municipioName} a ${oferta.supplier?.name ?? "el proveedor"}: ${money(oferta.amount)}`,
+        what: `Asignó ${oferta.qty.toLocaleString("es-CO")} ${convocatoria.unit} para ${necesidad.municipioName} a ${oferta.supplier?.name ?? "el proveedor"}: ${money(oferta.amount)}${motivo ? `. Justificación: ${motivo}` : ""}`,
       },
       ...current.log,
     ],

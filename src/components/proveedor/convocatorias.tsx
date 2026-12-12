@@ -143,7 +143,7 @@ function Postularse({ convocatoria, provider, nit, view }: { convocatoria: Convo
   const intro = (
     <PageIntro
       title={titulo}
-      lead={`Compra ${convocatoria.buyerName}. El precio de referencia es ${pesos(convocatoria.refPrice)} por ${unidad}: la mediana de facturas y de SECOP. Cierra el ${dateLong(convocatoria.closes)}.`}
+      lead={`Compra ${convocatoria.buyerName}. El precio de referencia es ${pesos(convocatoria.refPrice)} por ${unidad}: ${convocatoria.ref.origen === "base" ? "la mediana de la base de precios" : "la mediana de facturas y de SECOP"}. Cierra el ${dateLong(convocatoria.closes)}.`}
       aside={
         <Cifra
           label="A precio de referencia"
@@ -195,7 +195,7 @@ function Postularse({ convocatoria, provider, nit, view }: { convocatoria: Convo
   const checks = ready
     ? revisarOferta(
         { unitPrice, qty },
-        { provider, refPrice: convocatoria.refPrice, unit: convocatoria.unit, wanted: convocatoria.qty, start: view.emergencia.start, alreadyAssigned: room.assigned },
+        { provider, ref: convocatoria.ref, origen: convocatoria.base, unit: convocatoria.unit, wanted: convocatoria.qty, start: view.emergencia.start, alreadyAssigned: room.assigned },
       )
     : [];
   const state = worst(checks);
@@ -278,7 +278,7 @@ function Postularse({ convocatoria, provider, nit, view }: { convocatoria: Convo
                 </div>
                 <div className="mt-8 border-t border-linea pt-6">
                   <p className="text-[14px] font-medium text-niebla">Tu precio frente a la referencia</p>
-                  <PrecioRegla refPrice={convocatoria.refPrice} unidad={unidad} marcas={[{ label: "Tú", price: unitPrice, kind: "tu" }]} />
+                  <PrecioRegla refPrice={convocatoria.refPrice} tolerance={convocatoria.ref.tolerance} unidad={unidad} marcas={[{ label: "Tú", price: unitPrice, kind: "tu" }]} />
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-5 border-t border-linea pt-6">
                   <div>

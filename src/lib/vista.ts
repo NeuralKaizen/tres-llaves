@@ -37,7 +37,9 @@ import {
   type Provider,
   type RubroId,
 } from "@/lib/llaves";
-import { revisarOferta, worst } from "@/lib/revisiones";
+import { refConvocatoria, type OrigenBase, type RefConvocatoria } from "@/lib/motor/precios";
+import { baseActual, type BaseViva } from "@/lib/motor/precios-vivos";
+import { PRICE_TOLERANCE, revisarOferta, worst } from "@/lib/revisiones";
 
 /* ---------- Proveedores ---------- */
 
@@ -102,6 +104,13 @@ export interface OfertaVista extends Oferta {
 }
 
 export interface ConvocatoriaVista extends Convocatoria {
+  /**
+   * El precio de referencia que se usa: la mediana de la base de precios si la base cubre el producto; si no, el
+   * que se escribió al publicar. `refPrice` trae ese mismo número, para todo lo que lo muestra.
+   */
+  ref: RefConvocatoria;
+  /** De dónde se leyó la base de precios: ClickHouse o la copia local. */
+  base: OrigenBase;
   necesidadVista: NecesidadVista | undefined;
   buyerName: string;
   rubro: RubroId | undefined;
@@ -219,7 +228,8 @@ export const pctsOf = (emergencia: Emergencia, demo: DemoState): Record<RubroId,
   ...demo.pcts[emergencia.id],
 });
 
-export function vista(emergencia: Emergencia, demo: DemoState): Vista {
+export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = baseActual()): Vista {
+  const depto = emergencia.municipios[0]?.department ?? "Nacional";
   const providers = providersOf(demo);
   const findProv = (nit: string) => providers.find((provider) => provider.nit === nit);
   const aportes = aportesOf(emergencia, demo);
@@ -332,19 +342,24 @@ export function vista(emergencia: Emergencia, demo: DemoState): Vista {
   ];
   const convocatorias: ConvocatoriaVista[] = convocatoriasRaw.map((convocatoria) => {
     const necesidadVista = necesidades.find((item) => item.id === convocatoria.necesidad);
+    const ref = refConvocatoria(base.rows, convocatoria.item, depto, convocatoria.refPrice, PRICE_TOLERANCE);
     return {
       ...convocatoria,
+      refPrice: ref.price,
+      ref,
+      base: base.origen,
       necesidadVista,
       buyerName: findActor(convocatoria.buyer)?.name ?? convocatoria.buyer,
       rubro: necesidadVista?.rubro,
-      estimate: (convocatoria.qty * convocatoria.refPrice) / 1e6,
+      estimate: (convocatoria.qty * ref.price) / 1e6,
       ofertas: ofertas
         .filter((oferta) => oferta.convocatoria === convocatoria.id)
         .map((oferta) => {
           const provider = findProv(oferta.provider);
           const checks = revisarOferta(oferta, {
             provider,
-            refPrice: convocatoria.refPrice,
+            ref,
+            origen: base.origen,
             unit: convocatoria.unit,
             wanted: convocatoria.qty,
             start: emergencia.start,
@@ -354,7 +369,7 @@ export function vista(emergencia: Emergencia, demo: DemoState): Vista {
             ...oferta,
             supplier: provider,
             amount: (oferta.qty * oferta.unitPrice) / 1e6,
-            diff: oferta.unitPrice / convocatoria.refPrice - 1,
+            diff: oferta.unitPrice / ref.price - 1,
             checks,
             state: worst(checks),
           };
@@ -524,9 +539,9 @@ function calificar(pagos: Pago[], necesidades: NecesidadVista[], rubros: RubroVi
 
 /* ---------- Atajos ---------- */
 
-export function vistaOf(id: EmergenciaId, demo: DemoState): Vista {
+export function vistaOf(id: EmergenciaId, demo: DemoState, base: BaseViva = baseActual()): Vista {
   const emergencia = EMERGENCIAS.find((item) => item.id === id) ?? EMERGENCIAS[0];
-  return vista(emergencia, demo);
+  return vista(emergencia, demo, base);
 }
 
 /** Todos los pagos de todas las emergencias: para buscar por código o por folio. */

@@ -25,9 +25,11 @@ import { isEmergenciaId } from "@/lib/datos";
 import { setEmergencia } from "@/lib/demo";
 import { asignarOferta, useSession } from "@/lib/flujos";
 import { dateShort, KEYS, money, number, percent, pesos, type Check } from "@/lib/llaves";
+import { alertasDeMesa, MIN_JUSTIFICACION, razonesParaJustificar } from "@/lib/motor/mesa";
+import { FUENTE_BASE } from "@/lib/motor/precios";
 import { easeSalida } from "@/lib/motion";
-import { PRICE_TOLERANCE, worst } from "@/lib/revisiones";
-import { button, chip, rows } from "@/lib/ui";
+import { worst } from "@/lib/revisiones";
+import { button, chip, fieldLabel, rows } from "@/lib/ui";
 import type { ConvocatoriaVista, OfertaVista } from "@/lib/vista";
 
 import { Capitulo, ConvocatoriaFila, Franja, LinkButton, LlaveSlot, SoloLectura, textLink } from "./partes";
@@ -148,9 +150,9 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
   const pagos = asignacion ? view.pagos.filter((pago) => pago.asignacion.id === asignacion.id) : [];
   const winner = shortName(pagos[0]?.provider?.name ?? "un proveedor");
 
-  const asignar = (oferta: OfertaVista) => {
+  const asignar = (oferta: OfertaVista, motivo?: string) => {
     setError(null);
-    const result = asignarOferta(view, convocatoria, oferta, account.name);
+    const result = asignarOferta(view, convocatoria, oferta, account.name, motivo);
     if (!result) {
       setError("No se pudo asignar: la convocatoria no tiene una necesidad o un rubro reconocido. Revisa la necesidad en el territorio.");
       return;
@@ -182,7 +184,7 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
           <div>
             <dt className="text-[14px] font-medium text-niebla">Precio de referencia</dt>
             <dd className="num mt-2 font-display text-[28px] leading-none font-semibold tracking-[-0.03em] text-tinta">{pesos(convocatoria.refPrice)}</dd>
-            <dd className="mt-1.5 text-[13px] text-niebla">por unidad</dd>
+            <dd className="mt-1.5 text-[13px] text-niebla">por unidad{convocatoria.ref.origen === "base" ? `, techo ${pesos(convocatoria.ref.techo)}` : ""}</dd>
           </div>
           <div>
             <dt className="text-[14px] font-medium text-niebla">Costaría unos</dt>
@@ -315,7 +317,7 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
         lead={
           convocatoria.status === "asignada"
             ? "Así quedaron las ofertas cuando se asignó."
-            : `Una al lado de la otra. La más barata que pasa todas las revisiones queda sugerida; la que cobra más de ${Math.round(PRICE_TOLERANCE * 100)} % sobre la referencia, o viene de un proveedor en revisión, no se puede asignar.`
+            : `Una al lado de la otra. La más barata que pasa todas las revisiones queda sugerida; la que cobra más que el techo (${Math.round(convocatoria.ref.tolerance * 100)} % sobre la referencia), o viene de un proveedor en revisión, no se puede asignar.`
         }
       >
         {convocatoria.ofertas.length === 0 ? (
@@ -351,13 +353,13 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
  * La diferencia contra la referencia: la raya del centro es el precio de referencia; la barra crece a la izquierda
  * si cobra menos y a la derecha si cobra más. La zona del fondo es donde ya no se puede asignar.
  */
-function DiffBar({ diff, span }: { diff: number; span: number }) {
+function DiffBar({ diff, span, limit }: { diff: number; span: number; limit: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
-  const over = diff > PRICE_TOLERANCE;
+  const over = diff > limit;
   const width = (Math.min(Math.abs(diff), span) / span) * 50;
-  const tolerance = 50 + (PRICE_TOLERANCE / span) * 50;
+  const tolerance = 50 + (Math.min(limit, span) / span) * 50;
   return (
     <div ref={ref} className="relative h-7 w-full" aria-hidden>
       <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-piedra" />
@@ -374,6 +376,9 @@ function DiffBar({ diff, span }: { diff: number; span: number }) {
     </div>
   );
 }
+
+const area =
+  "w-full resize-none rounded-2xl bg-white px-4 py-3 text-[15px] leading-snug text-tinta ring-1 ring-inset ring-linea outline-none transition-shadow duration-200 placeholder:text-humo hover:ring-humo focus:ring-2 focus:ring-tinta";
 
 const ROWS = ["Precio por unidad", "Contra la referencia", "Total", "Entrega en", "Proveedor", "Precio", "Su tope", "Cupo del rubro", "Tu saldo"] as const;
 
@@ -401,19 +406,34 @@ function Mesa({
   wonProvider?: string;
   canAct: boolean;
   balance: number;
-  onAssign: (oferta: OfertaVista) => void;
+  onAssign: (oferta: OfertaVista, motivo?: string) => void;
 }) {
   const { view } = usePanel();
   const reduce = useReducedMotion();
+  // La oferta que se está justificando antes de asignar, y lo que se lleva escrito.
+  const [justificando, setJustificando] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const limit = convocatoria.ref.tolerance;
   const open = convocatoria.status === "abierta";
+  const alertas = open ? alertasDeMesa(convocatoria) : [];
   const labels = open ? [...ROWS] : ROWS.slice(0, 7);
   const count = labels.length + 1 + (canAct ? 1 : 0);
-  const span = Math.max(0.3, ...convocatoria.ofertas.map((item) => Math.abs(item.diff) * 1.1));
+  const span = Math.max(0.3, limit * 1.25, ...convocatoria.ofertas.map((item) => Math.abs(item.diff) * 1.1));
   const n = convocatoria.ofertas.length;
   const cell = "border-t border-linea px-6 py-4 flex items-center";
 
   return (
     <div className="-mx-2 overflow-x-auto px-2 pb-2">
+      {alertas.length ? (
+        <ul className="mb-8 max-w-[52rem] space-y-3">
+          {alertas.map((alerta) => (
+            <li key={alerta.text} className="flex items-start gap-3 text-[15px] leading-snug text-tinta">
+              <StateIcon state={alerta.state} className="mt-px size-5 shrink-0" />
+              {alerta.text}.
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div
         className="grid gap-x-3 [--etiquetas:6.5rem] md:gap-x-4 md:[--etiquetas:10rem]"
         style={{
@@ -440,7 +460,8 @@ function Mesa({
           const suggested = oferta.id === bestId;
           const won = wonProvider !== undefined && oferta.provider === wonProvider;
           const lost = wonProvider !== undefined && !won;
-          const over = oferta.diff > PRICE_TOLERANCE;
+          const over = oferta.diff > limit;
+          const razones = open && !blocked ? razonesParaJustificar(view, convocatoria, oferta) : [];
           const name = oferta.supplier?.name ?? "Proveedor sin inscribir";
           const diffText =
             Math.abs(oferta.diff) < 0.01 ? "Igual a la referencia" : `${percent(Math.abs(oferta.diff), 1)} % ${oferta.diff > 0 ? "más caro" : "más barato"} que la referencia`;
@@ -456,7 +477,7 @@ function Mesa({
             >
               <header className="flex min-h-[7.5rem] flex-col justify-between gap-3 px-6 pt-6 pb-4">
                 <div className="flex min-h-7 items-start justify-between gap-3">
-                  {won ? <span className={chip("ok")}>Asignada</span> : suggested ? <span className={chip("ok")}>Sugerida</span> : oferta.state === "frenada" ? <span className={chip("alerta")}>Con alerta</span> : <span />}
+                  {won ? <span className={chip("ok")}>Asignada</span> : suggested ? <span className={chip("ok")}>Sugerida</span> : oferta.state === "frenada" ? <span className={chip("alerta")}>Con alerta</span> : oferta.state === "espera" ? <span className={chip("espera")}>Pide justificación</span> : <span />}
                 </div>
                 <div>
                   <p className="text-[16px] leading-snug font-semibold text-tinta">{name}</p>
@@ -467,7 +488,7 @@ function Mesa({
                 <span className="num font-display text-[34px] leading-none font-semibold tracking-[-0.04em] text-tinta">{pesos(oferta.unitPrice)}</span>
               </div>
               <div className={`${cell} flex-col items-stretch gap-2`}>
-                <DiffBar diff={oferta.diff} span={span} />
+                <DiffBar diff={oferta.diff} span={span} limit={limit} />
                 <span className={`text-[13.5px] ${over ? "font-medium text-alerta" : "text-niebla"}`}>{diffText}</span>
               </div>
               <div className={cell}>
@@ -494,6 +515,47 @@ function Mesa({
                     <p className="px-1 text-[14px] leading-snug text-niebla">
                       <span className="font-semibold text-alerta">No se puede asignar.</span> {firstStop?.text}
                     </p>
+                  ) : razones.length && justificando === oferta.id ? (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (motivo.trim().length >= MIN_JUSTIFICACION) onAssign(oferta, motivo.trim());
+                      }}
+                    >
+                      <label htmlFor={`motivo-${oferta.id}`} className={fieldLabel}>
+                        Por qué asignas esta oferta
+                      </label>
+                      <textarea
+                        id={`motivo-${oferta.id}`}
+                        autoFocus
+                        required
+                        rows={3}
+                        value={motivo}
+                        onChange={(event) => setMotivo(event.target.value)}
+                        placeholder="Entrega más rápido, el otro proveedor no tiene inventario…"
+                        className={area}
+                      />
+                      <p className="mt-2 text-[13px] leading-snug text-niebla">{razones.join(". ")}. Tu razón queda en la bitácora.</p>
+                      <button type="submit" disabled={motivo.trim().length < MIN_JUSTIFICACION} className={`${button({ variant: "secondary", size: "md" })} mt-3 h-auto! min-h-12 w-full py-3 text-center leading-snug`}>
+                        <Gavel className="size-4" aria-hidden />
+                        Asignar a {shortName(name)}
+                      </button>
+                    </form>
+                  ) : razones.length ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setJustificando(oferta.id);
+                          setMotivo("");
+                        }}
+                        className={`${button({ variant: "secondary", size: "md" })} h-auto! min-h-12 w-full py-3 text-center leading-snug`}
+                      >
+                        <Gavel className="size-4" aria-hidden />
+                        Asignar con justificación
+                      </button>
+                      <p className="mt-2.5 px-1 text-[13px] leading-snug text-niebla">{razones[0]}.</p>
+                    </>
                   ) : (
                     <button type="button" onClick={() => onAssign(oferta)} className={`${button({ variant: suggested ? "go" : "secondary", size: "md" })} h-auto! min-h-12 w-full py-3 text-center leading-snug`}>
                       <Gavel className="size-4" aria-hidden />
@@ -507,7 +569,11 @@ function Mesa({
         })}
       </div>
       <p className="mt-6 text-[13px] text-niebla">
-        En la barra, la raya negra es el precio de referencia ({pesos(convocatoria.refPrice)}). La zona roja empieza en {Math.round(PRICE_TOLERANCE * 100)} % más caro: ahí la oferta no se puede asignar.
+        En la barra, la raya negra es el precio de referencia ({pesos(convocatoria.refPrice)}). La zona roja empieza en {Math.round(limit * 100)} % más caro
+        {convocatoria.ref.origen === "base" ? `, el techo de ${pesos(convocatoria.ref.techo)}` : ""}: ahí la oferta no se puede asignar.
+      </p>
+      <p className="mt-2 max-w-[52rem] text-[13px] text-niebla">
+        {convocatoria.ref.nota}.{convocatoria.ref.origen === "base" ? ` ${FUENTE_BASE[convocatoria.base]}.` : ""}
       </p>
     </div>
   );

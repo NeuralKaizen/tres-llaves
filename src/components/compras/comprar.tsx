@@ -318,7 +318,9 @@ function Formulario({ necesidad, balance }: { necesidad: NecesidadVista; balance
               onChange={(event) => setPriceText(event.target.value)}
             />
             <p id="precio-ayuda" className="mt-2 text-[13.5px] leading-snug text-niebla">
-              {suggested.n > 0
+              {suggested.where === "base"
+                ? `${pesos(suggested.price)} es la mediana de la base de precios, de ${suggested.n === 1 ? "1 observación" : `${suggested.n} observaciones`}. Las ofertas se comparan contra ella`
+                : suggested.n > 0
                 ? `${pesos(suggested.price)} es la mediana de ${suggested.n === 1 ? "1 compra" : `${suggested.n} compras`} ${suggested.where === "esta" ? "en esta emergencia" : "en otras emergencias"}`
                 : "En pesos. Las ofertas se comparan contra este precio"}
             </p>

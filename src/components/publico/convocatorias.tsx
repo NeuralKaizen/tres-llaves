@@ -12,7 +12,6 @@ import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { HOY, type EmergenciaId } from "@/lib/datos";
 import { useVista } from "@/lib/flujos";
 import { dateLong, dateShort, dateTiny, daysBetween, money, number, pesos, rubroName } from "@/lib/llaves";
-import { PRICE_TOLERANCE } from "@/lib/revisiones";
 import { button, container, rows } from "@/lib/ui";
 import type { ConvocatoriaVista, OfertaVista, Vista } from "@/lib/vista";
 
@@ -39,22 +38,25 @@ interface Escala {
   lo: number;
   hi: number;
   ref: number;
+  /** Cuánto sobre la referencia empieza la zona roja. */
+  tol: number;
 }
 
 function escalaDe(convocatoria: ConvocatoriaVista): Escala {
   const ref = convocatoria.refPrice;
   const prices = convocatoria.ofertas.map((oferta) => oferta.unitPrice);
   const lo = Math.min(ref * 0.8, ...prices.map((price) => price * 0.94));
-  const hi = Math.max(ref * (1 + PRICE_TOLERANCE) * 1.18, ...prices.map((price) => price * 1.06));
-  return { lo, hi, ref };
+  const tol = convocatoria.ref.tolerance;
+  const hi = Math.max(ref * (1 + tol) * 1.18, ...prices.map((price) => price * 1.06));
+  return { lo, hi, ref, tol };
 }
 
 const at = (escala: Escala, value: number) => ((value - escala.lo) / (escala.hi - escala.lo)) * 100;
 
-/** Las zonas de la escala: lo normal llega hasta 15 % sobre la referencia; más allá, la revisión de precio frena. */
+/** Las zonas de la escala: lo normal llega hasta el techo de la referencia; más allá, la revisión de precio frena. */
 function Zonas({ escala }: { escala: Escala }) {
   const ref = at(escala, escala.ref);
-  const edge = at(escala, escala.ref * (1 + PRICE_TOLERANCE));
+  const edge = at(escala, escala.ref * (1 + escala.tol));
   return (
     <>
       <span aria-hidden className="absolute inset-y-0 bg-piedra" style={{ left: 0, width: `${edge}%` }} />
@@ -82,7 +84,7 @@ const OFERTA_GRID = "md:grid-cols-[12rem_minmax(0,1fr)_11rem]";
 
 function OfertaFila({ oferta, escala, seen }: { oferta: OfertaVista; escala: Escala; seen: boolean }) {
   const alerts = oferta.checks.filter((check) => check.state !== "girada");
-  const over = oferta.diff > PRICE_TOLERANCE;
+  const over = oferta.diff > escala.tol;
   return (
     <li className="py-6">
       <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 md:gap-x-7 ${OFERTA_GRID}`}>
@@ -122,7 +124,7 @@ function Ofertas({ convocatoria }: { convocatoria: ConvocatoriaVista }) {
   const reduce = useReducedMotion();
   const seen = inView || !!reduce;
   const escala = escalaDe(convocatoria);
-  const edge = at(escala, escala.ref * (1 + PRICE_TOLERANCE));
+  const edge = at(escala, escala.ref * (1 + escala.tol));
   return (
     <div ref={ref}>
       <div className={`hidden items-end gap-x-7 pb-3 text-[13px] font-medium text-niebla md:grid ${OFERTA_GRID}`}>
@@ -133,7 +135,7 @@ function Ofertas({ convocatoria }: { convocatoria: ConvocatoriaVista }) {
             <span className="num block font-normal text-niebla">{pesos(escala.ref)}</span>
           </span>
           <span className="absolute bottom-0 pl-2 leading-tight whitespace-nowrap text-alerta" style={{ left: `${edge}%` }}>
-            Más de 15 %
+            Más de {Math.round(escala.tol * 100)} %
             <span className="block font-normal">frena</span>
           </span>
         </span>

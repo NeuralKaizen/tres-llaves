@@ -1,9 +1,13 @@
 // La factura de una entrega: las revisiones antes de girar la llave de Datos y los tres ejemplos de la demo.
-// Recrea la lógica de la versión anterior sobre los pagos de la vista. La DIAN y el CUFE están simulados:
-// el CUFE sale del número de la factura, como en los datos de ejemplo, así que un número repetido es un CUFE repetido.
+// Recrea la lógica de la versión anterior sobre los pagos de la vista. La DIAN está simulada. Si la factura se
+// escribe a mano, el CUFE sale del número, como en los datos de ejemplo, así que un número repetido es un CUFE
+// repetido. Si se leyó de un PDF (src/app/api/factura), el CUFE y el NIT de quien emite son los del documento, y
+// las mismas reglas los revisan: la lectura no decide nada.
 
 import { cufeOf, HOY, type Invoice } from "@/lib/datos";
 import { dateShort, number, pesos, type Check, type Provider } from "@/lib/llaves";
+import { FUENTE_BASE, refConvocatoria } from "@/lib/motor/precios";
+import { baseActual } from "@/lib/motor/precios-vivos";
 import { PRICE_TOLERANCE } from "@/lib/revisiones";
 import type { Pago } from "@/lib/vista";
 
@@ -14,14 +18,23 @@ export interface FacturaInput {
   qty: number;
   /** En pesos. */
   unitPrice: number;
+  /** El CUFE impreso en el PDF, si la factura se leyó de uno. */
+  cufe?: string;
+  /** El NIT de quien emite según el PDF, solo dígitos y sin dígito de verificación. */
+  nitEmisor?: string;
 }
+
+/** Un CUFE es un SHA-384: 96 caracteres hexadecimales. */
+const CUFE_VALIDO = /^[0-9a-f]{96}$/;
+
+const nueveDigitos = (nit: string) => nit.replace(/\D/g, "").slice(0, 9);
 
 export const normalizarNumero = (value: string) => value.trim().toUpperCase().replace(/\s+/g, "");
 
 /** Lo que se guarda en la entrega: el CUFE se genera del número (simulado) y el total va en millones. */
 export function facturaDe(input: FacturaInput): Invoice {
   const number = normalizarNumero(input.number);
-  return { number, cufe: cufeOf(number), date: input.date, total: (input.qty * input.unitPrice) / 1e6, unitPrice: input.unitPrice };
+  return { number, cufe: input.cufe || cufeOf(number), date: input.date, total: (input.qty * input.unitPrice) / 1e6, unitPrice: input.unitPrice };
 }
 
 /** La palabra para una unidad: "Kit de agua potable" → "kit". */
@@ -76,11 +89,15 @@ export function revisarPorParte(input: FacturaInput, pago: Pago, provider: Provi
   const out: RevisionFactura[] = [];
   const add = (part: ParteFactura, check: Check) => out.push({ part, check });
 
+  // Quién factura: el proveedor de la asignación, validado. Si la factura vino en PDF, su NIT tiene que ser el mismo.
+  const otroEmisor = Boolean(provider && input.nitEmisor && nueveDigitos(input.nitEmisor) !== nueveDigitos(provider.nit));
   add(
     "emisor",
-    provider?.status === "validado"
-      ? { text: "Proveedor validado", source: "RUES, DIAN y SECOP", state: "girada" }
-      : { text: `${provider?.name ?? "El proveedor"} no está validado: lo revisa una persona`, source: "Inscripción de proveedores", state: "frenada" },
+    provider?.status !== "validado"
+      ? { text: `${provider?.name ?? "El proveedor"} no está validado: lo revisa una persona`, source: "Inscripción de proveedores", state: "frenada" }
+      : otroEmisor
+        ? { text: `La factura la emite el NIT ${input.nitEmisor} y la entrega se asignó a ${provider.name}, NIT ${provider.nit}`, source: "Factura en PDF", state: "frenada" }
+        : { text: input.nitEmisor ? "Proveedor validado, y el NIT de la factura es el suyo" : "Proveedor validado", source: "RUES, DIAN y SECOP", state: "girada" },
   );
 
   // 1. La DIAN la reconoce: en la demo basta con un número con letras y dígitos y una fecha que no sea futura.
@@ -91,6 +108,10 @@ export function revisarPorParte(input: FacturaInput, pago: Pago, provider: Provi
       ? { text: `La DIAN no reconoce el número ${invoice.number || "vacío"}: debe ser como FE-2291`, source: "DIAN (simulado)", state: "frenada" }
       : input.date > HOY
         ? { text: `La factura ${invoice.number} tiene fecha posterior a hoy`, source: "DIAN (simulado)", state: "frenada" }
+        : input.cufe !== undefined && !CUFE_VALIDO.test(input.cufe)
+          ? { text: `El CUFE de la factura ${invoice.number} no tiene los 96 caracteres que exige la DIAN`, source: "DIAN (simulado)", state: "frenada" }
+          : input.cufe?.startsWith("dead")
+            ? { text: `La DIAN no encuentra el CUFE de la factura ${invoice.number}`, source: "DIAN (simulado)", state: "frenada" }
         : { text: `La DIAN reconoce la factura ${invoice.number} de ${provider?.name ?? "el proveedor"}`, source: "DIAN (simulado)", state: "girada" },
   );
 
@@ -120,13 +141,30 @@ export function revisarPorParte(input: FacturaInput, pago: Pago, provider: Provi
         },
   );
 
-  // 4. La mediana de lo que se paga por lo mismo en la emergencia.
+  // 4. La referencia: la base de precios si cubre el producto; si no, la mediana de lo que se paga por lo mismo
+  // en la emergencia.
   const { median, providers } = medianaDe(pago, pagos);
+  const base = baseActual();
+  const ref = refConvocatoria(base.rows, pago.asignacion.item, pago.municipio?.department ?? "Nacional", median, PRICE_TOLERANCE);
   const overMedian = input.unitPrice / median - 1;
+  const overRef = input.unitPrice / ref.price - 1;
   const among = providers > 1 ? ` de ${providers} proveedores` : "";
   add(
     "precio",
-    overMedian > PRICE_TOLERANCE
+    ref.origen === "base"
+      ? input.unitPrice > ref.techo
+        ? { text: `Cobra ${pct(overRef)} más que la referencia de ${pesos(ref.price)}, por encima del techo de ${pesos(ref.techo)}`, source: FUENTE_BASE[base.origen], state: "frenada" }
+        : {
+            text:
+              Math.abs(overRef) < 0.01
+                ? `Igual a la referencia de la base de precios: ${pesos(ref.price)} por ${unidad}`
+                : overRef < 0
+                  ? `${pct(overRef)} por debajo de la referencia de ${pesos(ref.price)}`
+                  : `${pct(overRef)} sobre la referencia de ${pesos(ref.price)}, bajo el techo de ${pesos(ref.techo)}`,
+            source: FUENTE_BASE[base.origen],
+            state: "girada",
+          }
+      : overMedian > PRICE_TOLERANCE
       ? { text: `Cobra ${pct(overMedian)} más que la mediana${among}, que es ${pesos(median)}`, source: "Facturas y SECOP", state: "frenada" }
       : {
           text:
