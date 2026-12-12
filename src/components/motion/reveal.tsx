@@ -1,9 +1,13 @@
 "use client";
 
 import { animate, motion, useInView, useReducedMotion, type Variants } from "motion/react";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { easeSalida } from "@/lib/motion";
+
+const noop = () => () => {};
+/** Falso en el servidor y durante la hidratación; verdadero después. */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
 const line: Variants = {
   hidden: {},
@@ -34,7 +38,11 @@ export function WordReveal({
   delay?: number;
   when?: "mount" | "view";
 }) {
-  const reduce = useReducedMotion();
+  // `useReducedMotion` ya da verdadero en el primer render del navegador y el servidor no lo sabe: si se cambia
+  // de árbol ahí, la hidratación falla en los equipos con "reducir animaciones" (en Windows, "Efectos de animación"
+  // apagado). Se espera a hidratar para cambiar al texto quieto.
+  const hydrated = useHydrated();
+  const reduce = useReducedMotion() && hydrated;
   if (reduce)
     return (
       <Tag id={id} className={className}>
@@ -72,7 +80,9 @@ export function Rise({
   when?: "mount" | "view";
   y?: number;
 }) {
-  const reduce = useReducedMotion();
+  // Igual que en WordReveal: el primer render del navegador tiene que coincidir con el del servidor.
+  const hydrated = useHydrated();
+  const reduce = useReducedMotion() && hydrated;
   const hidden = reduce ? { opacity: 0 } : { opacity: 0, y, filter: "blur(8px)" };
   const shown = { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, delay, ease: easeSalida } };
   const trigger = when === "mount" ? { animate: shown } : { whileInView: shown, viewport: { once: true, margin: "0px 0px -10% 0px" } };

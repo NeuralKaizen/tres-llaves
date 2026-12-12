@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 
 import type { Aporte, Asignacion, Convocatoria, EmergenciaId, Entrega, LogEntry, Oferta } from "@/lib/datos";
 import { DEFAULT_EMERGENCIA } from "@/lib/datos";
+import type { GiroEvent } from "@/lib/giros/cadena";
+import type { Giro } from "@/lib/giros/revisar";
 import type { KeyId, KeyStatus, Provider, RubroId } from "@/lib/llaves";
 
 export interface Session {
@@ -46,6 +48,10 @@ export interface DemoState {
   asignaciones: Scoped<Asignacion>[];
   donations: Donation[];
   log: Scoped<LogEntry>[];
+  /** El giro de cada entrega que ya pasó por la revisión de antes de girar, por id de entrega. */
+  giros: Record<string, Giro>;
+  /** La bitácora sellada de giros: cada registro guarda el hash del anterior (src/lib/giros/cadena.ts). */
+  ledger: GiroEvent[];
 }
 
 const STORAGE = "tres-llaves:v3";
@@ -64,6 +70,8 @@ export const EMPTY: DemoState = {
   asignaciones: [],
   donations: [],
   log: [],
+  giros: {},
+  ledger: [],
 };
 
 let state: DemoState = EMPTY;
@@ -126,6 +134,12 @@ export function update(change: (current: DemoState) => DemoState) {
 }
 
 export const nowIso = () => new Date().toISOString();
+
+/** El estado de la demo ahora mismo, fuera de React: para los pasos que siguen después de un `update`. */
+export function readDemo(): DemoState {
+  load();
+  return state;
+}
 
 /* ---------- Acciones ---------- */
 

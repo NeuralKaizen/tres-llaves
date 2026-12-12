@@ -12,9 +12,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Prototipo del GovTech Hackathon 2026 (reto gasto de la emergencia). Cada entrega se gira solo cuando giran tres llaves: cupo, datos (proveedor y factura) y recibido. La interfaz y los textos van en español; el código en inglés. La estética copia la de GeoAid: fondo papel, tarjetas blancas `rounded-[28px]`, botones en píldora; usa las clases de `src/lib/ui.ts`.
 
-- `src/lib/llaves.ts`: modelo y datos de ejemplo (actores, rubros, proveedores, asignaciones, bitácora) y `topes()`, el cupo dinámico.
-- `src/lib/store.ts`: estado de la demo en localStorage, compartido entre páginas (`useDemo`, `setKey`, `addBudget`, `addAssignment`, ...).
-- `src/components/page.tsx` (`PageShell`, `PageHeader`) y `src/components/keys.tsx` (`KeyDots`, `KeyTrack`, `CheckList`).
+- `src/lib/datos/`: los datos de ejemplo de las tres emergencias. `src/lib/llaves.ts`: llaves, topes y formatos.
+- `src/lib/demo.ts`: estado de la demo en localStorage (`useDemo`, `update`, `readDemo`). `src/lib/vista.ts`: `vista(emergencia, demo)`, todo lo que ven las páginas, calculado.
+- `src/lib/flujos.ts`: los pasos que mueven un pago. Después de cada cambio de llaves llaman `girarSiListo` (`src/lib/giros/flujo.ts`): con las tres giradas, revisa todo otra vez y gira o retiene. Solo el giro pone `entrega.paid`.
+- `src/lib/giros/`: `revisar.ts` (la revisión de antes de girar y las alertas, puro), `cadena.ts` (la bitácora de giros, con las huellas guardadas; usa el SHA-256 de `src/lib/motor/cadena.ts`), `dian.ts` y `POST /api/dian` (la DIAN vía Croma). Guía en `docs/giros.md`.
+- `src/lib/motor/`: Cupo Vivo (consultas en vivo, base de precios, mesa de ofertas, bitácora encadenada).
 
 Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo (`src/lib/croma.ts`, `src/lib/clickhouse.ts`, `scripts/`, `db/`).
 

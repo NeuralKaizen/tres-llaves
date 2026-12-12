@@ -10,6 +10,8 @@ Repositorio del equipo Tres Llaves para el GovTech Hackathon 2026, reto de Recon
 
 Si una regla frena una llave, el pago se queda en la caja y lo decide una persona. Todo cambio de topes, asignaciones y decisiones queda en una bitácora.
 
+**El giro.** Cuando giran las tres, la plata todavía no sale: la plataforma vuelve a consultar la factura en la DIAN (vía Croma) y revisa todo otra vez, porque entre la factura y el giro pueden pasar días. Una factura se gira una sola vez; si se endosó, la plata va a su dueño de hoy; si quien compra la reclamó (evento 031), el giro se retiene y lo decide una persona; si llegó menos, se gira solo lo que llegó. Cada giro queda en una bitácora sellada: cada registro guarda la huella del anterior, así que cambiar un monto viejo rompe la cadena y cualquiera lo puede comprobar.
+
 ## Para quién es
 
 La plataforma sigue varias emergencias a la vez: en la demo, el terremoto del 10 de agosto y las inundaciones en La Mojana están activas, y las inundaciones del Atrato están cerradas y calificadas.
@@ -33,7 +35,7 @@ La plataforma sigue varias emergencias a la vez: en la demo, el terremoto del 10
 
 | Panel | Qué hace |
 |---|---|
-| `/coordinacion` | Decide los pagos frenados, reparte los porcentajes por rubro, registra aportes y lleva la bitácora |
+| `/coordinacion` | Decide los pagos frenados, reparte los porcentajes por rubro, registra aportes, revisa los giros y sus alertas y lleva la bitácora |
 | `/compras` | Quien compra (Fondo, gobernación, fundación, cooperación): publica convocatorias, compara ofertas, asigna y firma el cupo |
 | `/proveedor` | Se inscribe (su tope depende de cuándo lo hace), se postula, sube facturas y ve cuándo le pagan |
 
@@ -47,6 +49,10 @@ pnpm dev   # http://localhost:3020
 Por ahora la demo usa datos de ejemplo y guarda lo que haces en el navegador, para que se vea entre páginas. Las consultas a la DIAN y al RUES están simuladas, como pide el reto.
 
 Para traer contratos reales de SECOP a ClickHouse (historial de proveedores y precios de referencia), copia `.env.example` a `.env.local`, llena la llave de Croma y los datos de ClickHouse, y corre `pnpm db:setup` y `pnpm ingest`.
+
+## Giros
+
+La revisión de antes de girar, las alertas y la bitácora sellada están en `src/lib/giros/`; `POST /api/dian` consulta una factura real en la DIAN vía Croma. Cómo probarlo en la demo: [docs/giros.md](docs/giros.md).
 
 ## Datos públicos
 

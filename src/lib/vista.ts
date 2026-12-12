@@ -244,7 +244,8 @@ export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = 
       asignacion,
       entrega,
       keys: entrega.keys,
-      phase: phaseOf(entrega.keys),
+      // Pagada es que salió la plata: con las tres llaves giradas, el giro todavía se revisa antes de salir.
+      phase: phaseOf(entrega.keys) === "pagada" && !entrega.paid ? "espera" : phaseOf(entrega.keys),
       rejected: entrega.decision?.outcome === "rechazado",
       buyer: findActor(asignacion.buyer)?.name ?? asignacion.buyer,
       provider: findProv(asignacion.provider),
