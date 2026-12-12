@@ -272,6 +272,9 @@ export function FirmaCupo({ pago, signed, onSigned }: { pago: Pago; signed: bool
   const propia = Boolean(pago.asignacion.assignedBy) && pago.asignacion.assignedBy === account.name;
   const firmante = firmanteDe(pago.asignacion.buyer);
   const can = cupo.state === "girada" && !readOnly && !signed && Boolean(account.firma) && !propia;
+  // La cuenta que no puede firmar lo intentó: la regla la frena y queda en la bitácora.
+  const [negado, setNegado] = useState(false);
+  const { assignedBy, justificacion, convocatoria } = pago.asignacion;
   const notes: Record<KeyId, string> = {
     cupo: signed ? `Firmaste hoy. ${cupo.text.split(":")[0]}` : account.firma ? "Falta tu firma" : "Falta la firma del ordenador del gasto",
     datos: datos.text,
@@ -294,6 +297,36 @@ export function FirmaCupo({ pago, signed, onSigned }: { pago: Pago; signed: bool
       </div>
       <div className="min-w-0">
         <Cerradura pago={pago} notes={notes} />
+        {!signed && assignedBy ? (
+          <div className={`mt-8 rounded-[20px] px-6 py-5 ${justificacion ? "bg-maiz-50" : "bg-piedra"}`}>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] font-semibold text-tinta">
+              Antes de firmar
+              <span className={chip(justificacion ? "espera" : "ok")}>{justificacion ? "Asignada con justificación" : "Sin alertas en la mesa de ofertas"}</span>
+            </p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-tinta">La oferta la eligió {assignedBy}, que no puede firmar este cupo.</p>
+            {justificacion ? (
+              <>
+                <ul className="mt-3 space-y-1.5 text-[14.5px] leading-snug text-maiz-800">
+                  {justificacion.razones.map((razon) => (
+                    <li key={razon} className="flex gap-2.5">
+                      <span className={`mt-[7px] size-1.5 shrink-0 rounded-full ${dot.espera}`} aria-hidden />
+                      {razon}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-tinta">
+                  <span className="text-niebla">La razón que dejó escrita: </span>«{justificacion.motivo}»
+                </p>
+              </>
+            ) : null}
+            {convocatoria ? (
+              <Link href={`/compras/convocatorias?convocatoria=${convocatoria}`} className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-tinta underline decoration-humo underline-offset-4 hover:decoration-tinta">
+                Ver las ofertas que se compararon
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         <div className="mt-9 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t border-linea pt-7">
           <AnimatePresence mode="wait" initial={false}>
             {signed ? (
@@ -331,15 +364,31 @@ export function FirmaCupo({ pago, signed, onSigned }: { pago: Pago; signed: bool
               <ArrowUpRight className="size-4" aria-hidden />
             </Link>
           ) : !account.firma || propia ? (
-            <p className="max-w-[22rem] text-[14px] leading-snug text-niebla">
-              Quien asigna no aprueba. Este cupo lo firma otra cuenta, {firmante ? firmante.name : "el ordenador del gasto"}: entra con ella para firmarlo.
-            </p>
+            <div className="max-w-[24rem]">
+              {negado ? (
+                <p className="text-[14px] leading-snug font-medium text-alerta" role="alert">
+                  No se permitió: {propia ? "quien asigna no aprueba" : "esta cuenta compra, no firma"}. El intento quedó en la bitácora. Este cupo lo firma{" "}
+                  {firmante ? firmante.name : "el ordenador del gasto"}.
+                </p>
+              ) : (
+                <>
+                  <p className="text-[14px] leading-snug text-niebla">
+                    Quien asigna no aprueba. Este cupo lo firma otra cuenta, {firmante ? firmante.name : "el ordenador del gasto"}: entra con ella para firmarlo.
+                  </p>
+                  {readOnly ? null : (
+                    <button type="button" onClick={() => setNegado(!aprobarCupo(pago, account))} className={`${button({ variant: "secondary", size: "sm" })} mt-3`}>
+                      Intentar firmar con esta cuenta
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           ) : (
             <button
               type="button"
               disabled={!can}
               onClick={() => {
-                if (aprobarCupo(pago, account.name)) onSigned(pago.entrega.id);
+                if (aprobarCupo(pago, account)) onSigned(pago.entrega.id);
               }}
               className={button({ variant: "go", size: "lg" })}
             >

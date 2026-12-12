@@ -28,6 +28,22 @@ export const ROLES: Record<Role, { name: string; question: string; home: string 
   proveedor: { name: "Proveedor", question: "Vendo a la emergencia y quiero saber cuándo me pagan", home: "/proveedor" },
 };
 
+/**
+ * Los perfiles con los que se entra. El ordenador del gasto usa el panel de compras de su entidad (mismo `role`),
+ * pero es un perfil aparte: firma lo que otra cuenta asignó, y no publica ni asigna.
+ */
+export type Perfil = Role | "ordenador";
+
+export const PERFILES: Record<Perfil, { name: string; question: string; home: string }> = {
+  ...ROLES,
+  ordenador: { name: "Ordenador del gasto", question: "Firmo el cupo de lo que asignó mi equipo; no asigno", home: "/compras" },
+};
+
+/** El orden en /entrar, de a dos: quien asigna al lado de quien aprueba, y luego quien fija las reglas y quien vende. */
+export const PERFIL_ORDER: Perfil[] = ["compras", "ordenador", "coordinacion", "proveedor"];
+
+export const perfilDe = (account: Pick<Account, "role" | "firma">): Perfil => (account.firma ? "ordenador" : account.role);
+
 export const ACCOUNTS: Account[] = [
   {
     id: "coordinacion",
@@ -41,7 +57,7 @@ export const ACCOUNTS: Account[] = [
     role: "compras",
     actor: "fondo",
     name: "Fondo nacional de la emergencia",
-    detail: "Aporta y compra en las tres emergencias",
+    detail: "Aporta, publica y asigna en las tres emergencias. No firma el cupo",
     emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
   },
   {

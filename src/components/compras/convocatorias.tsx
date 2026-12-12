@@ -64,12 +64,18 @@ function Lista({ missing }: { missing: boolean }) {
   const abiertas = mine.filter((item) => item.status === "abierta").sort((a, b) => b.ofertas.length - a.ofertas.length);
   const asignadas = mine.filter((item) => item.status === "asignada");
   const closed = emergencia.status === "cerrada";
+  // El ordenador del gasto puede mirar qué se comparó, pero no publica ni asigna.
+  const soloVer = closed || Boolean(account.firma);
   return (
     <>
       <PageIntro
-        title="Lo que publicaste y quién se postuló"
-        lead="Compara las ofertas de cada convocatoria y asigna la mejor. Al asignar se crean los pagos, cada uno con su folio común."
-        aside={closed ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
+        title={account.firma ? "Lo que publicó tu entidad y quién se postuló" : "Lo que publicaste y quién se postuló"}
+        lead={
+          account.firma
+            ? "Aquí ves qué ofertas se compararon antes de cada asignación. Esta cuenta no publica ni asigna: firma el cupo."
+            : "Compara las ofertas de cada convocatoria y asigna la mejor. Al asignar se crean los pagos, cada uno con su folio común."
+        }
+        aside={soloVer ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
       />
       {closed ? <SoloLectura /> : null}
       {missing ? (
@@ -82,15 +88,24 @@ function Lista({ missing }: { missing: boolean }) {
         <div className="border-t border-linea py-16">
           <Empty
             title={`No tienes convocatorias en ${emergencia.name.charAt(0).toLowerCase()}${emergencia.name.slice(1)}`}
-            action={closed ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
+            action={soloVer ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
           >
-            {closed ? "Esta emergencia ya cerró y no tiene convocatorias abiertas." : "Elige algo que falte en el territorio y publica lo que vas a comprar."}
+            {closed
+              ? "Esta emergencia ya cerró y no tiene convocatorias abiertas."
+              : account.firma
+                ? "Cuando la cuenta de compras de tu entidad publique una, aparece aquí."
+                : "Elige algo que falte en el territorio y publica lo que vas a comprar."}
           </Empty>
         </div>
       ) : null}
 
       {abiertas.length > 0 ? (
-        <Capitulo tone="piedra" id="abiertas" title="Esperan tu decisión" lead="Abiertas y recibiendo ofertas. Ábrelas para comparar precios y asignar.">
+        <Capitulo
+          tone="piedra"
+          id="abiertas"
+          title={account.firma ? "Abiertas" : "Esperan tu decisión"}
+          lead={account.firma ? "Abiertas y recibiendo ofertas. Las compara y las asigna la cuenta de compras." : "Abiertas y recibiendo ofertas. Ábrelas para comparar precios y asignar."}
+        >
           <ul className={rows}>
             {abiertas.map((item) => (
               <ConvocatoriaFila key={item.id} convocatoria={item} />

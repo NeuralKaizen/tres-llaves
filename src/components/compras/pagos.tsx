@@ -93,8 +93,8 @@ export function MisPagos() {
   return (
     <>
       <PageIntro
-        title="Tus pagos, uno por uno"
-        lead="Cada entrega se paga cuando giran sus tres llaves: tu firma de cupo, la factura validada y el recibido de la junta."
+        title={account.firma ? "Los pagos de tu entidad, uno por uno" : "Tus pagos, uno por uno"}
+        lead="Cada entrega se paga cuando giran sus tres llaves: la firma de cupo del ordenador del gasto, la factura validada y el recibido de la junta."
         aside={
           <div className="grid grid-cols-3 gap-8 lg:w-[34rem]">
             <Cifra size="md" tone="ok" label="Girado" value={bolsa.paid} />
@@ -116,7 +116,12 @@ export function MisPagos() {
       ) : null}
 
       {!closed && (firma.length > 0 || signed.length > 0) ? (
-        <Capitulo tone="noche" id="firma" title={firma.length > 0 ? "Falta tu firma" : "Firmaste"} lead="Sin tu firma no gira la llave de Cupo y el pago no sale.">
+        <Capitulo
+          tone="noche"
+          id="firma"
+          title={account.firma ? (firma.length > 0 ? "Falta tu firma" : "Firmaste") : firma.length > 0 ? "Esperan la firma del ordenador del gasto" : "Firmados"}
+          lead={account.firma ? "Sin tu firma no gira la llave de Cupo y el pago no sale." : "Quien asigna no aprueba: el cupo lo firma otra cuenta de tu entidad."}
+        >
           <Firmas pagos={firma} signed={signed} onSigned={onSigned} />
         </Capitulo>
       ) : null}

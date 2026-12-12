@@ -9,9 +9,16 @@ const TABS = [
   { href: "/compras/aporte", label: "Mi aporte" },
 ];
 
+// El ordenador del gasto firma: no ve publicar, comparar ni asignar.
+const TABS_FIRMA = [
+  { href: "/compras", label: "Por firmar", exact: true },
+  { href: "/compras/pagos", label: "Los pagos" },
+  { href: "/compras/aporte", label: "El aporte" },
+];
+
 export default function ComprasLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PanelShell role="compras" tabs={TABS}>
+    <PanelShell role="compras" tabs={TABS} tabsFirma={TABS_FIRMA}>
       {children}
     </PanelShell>
   );
