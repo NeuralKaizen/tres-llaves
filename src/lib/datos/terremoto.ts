@@ -50,7 +50,7 @@ const aguaTado3 = (base: EntregaBase) => {
   };
 };
 
-/** Tadó, entrega 4: la factura cobra 38 % más que la mediana. */
+/** Tadó, entrega 4: la factura cobra 38 % más de lo pactado en la asignación. */
 const aguaTado4 = (base: EntregaBase) => {
   const inv = invoice("FE-2291", "2026-12-09", 10000, 27600);
   return {
@@ -62,7 +62,7 @@ const aguaTado4 = (base: EntregaBase) => {
       datos: frenada([
         ok("Proveedor validado", "RUES, DIAN y SECOP"),
         ok("Factura FE-2291 única", "DIAN (simulado)"),
-        stop("Cobra $27.600 por kit: 38 % más que la mediana de 6 proveedores y más de lo pactado", "Facturas y SECOP"),
+        stop("Cobra $27.600 por kit y lo pactado fue $20.000: 38 % más", "Asignación firmada"),
       ]),
       recibido: espera("La entrega no ha llegado"),
     },
@@ -563,7 +563,7 @@ export const TERREMOTO: Emergencia = {
   asignaciones,
   log: [
     { at: "2026-12-09T15:20:00", who: "La junta de acción comunal de Istmina", what: "Reportó que llegaron 1.800 de 3.000 kits de aseo: el pago TL-TER-0134 quedó frenado" },
-    { at: "2026-12-09T10:05:00", who: "La plataforma", what: "Frenó la factura FE-2291 de Distribuidora Río Sipí: cobra 38 % más que la mediana" },
+    { at: "2026-12-09T10:05:00", who: "La plataforma", what: "Frenó la factura FE-2291 de Distribuidora Río Sipí: cobra $27.600 por kit y lo pactado fue $20.000" },
     { at: "2026-12-07T16:40:00", who: "La plataforma", what: "Frenó la factura FE-2207 en San José del Palmar: ya se había cobrado en Tadó" },
     { at: "2026-12-03T09:00:00", who: "Fondo nacional de la emergencia", what: "Publicó la convocatoria de 600 carpas para San José del Palmar; albergue no tiene cupo para asignarla" },
     { at: "2026-11-02T11:30:00", who: "Coordinación de la emergencia", what: "Bajó albergue de 25 % a 22 % y subió agua potable de 23 % a 26 %: albergue quedó en su tope" },

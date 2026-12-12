@@ -4,10 +4,9 @@
 import { EMERGENCIAS, type Asignacion, type EmergenciaId } from "@/lib/datos";
 import type { DemoState } from "@/lib/demo";
 import { dateShort, KEYS, number, pesos, type KeyId, type Phase, type Provider } from "@/lib/llaves";
-import { PRICE_TOLERANCE } from "@/lib/revisiones";
 import { vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
 
-import { cobradaEn, medianaDe, unidadDe } from "./facturas";
+import { cobradaEn, unidadDe } from "./facturas";
 
 /* ---------- Entregas ---------- */
 
@@ -39,7 +38,7 @@ function faltaPara(pago: Pago, ids: KeyId[]): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : parts[0];
 }
 
-/** Qué frenó una entrega, en segunda persona y con cifras: "cobraste $27.600 por kit, 38 % sobre la mediana". */
+/** Qué frenó una entrega, en segunda persona y con cifras: "cobraste $27.600 por kit y lo pactado fue $20.000". */
 export function motivoFrenado(pago: Pago, pagos: Pago[]): string {
   for (const key of KEYS) {
     const status = pago.keys[key.id];
@@ -48,12 +47,9 @@ export function motivoFrenado(pago: Pago, pagos: Pago[]): string {
     if (key.id === "datos" && invoice) {
       const before = cobradaEn(invoice.cufe, pago, pagos);
       if (before) return `tu factura ${invoice.number} ya se había cobrado en el pago ${before.entrega.folio}`;
-      const { median } = medianaDe(pago, pagos);
-      if (invoice.unitPrice > pago.asignacion.unitPrice || invoice.unitPrice / median - 1 > PRICE_TOLERANCE) {
-        const over = Math.round((invoice.unitPrice / median - 1) * 100);
-        return over > 0
-          ? `cobraste ${pesos(invoice.unitPrice)} por ${unidadDe(pago)}, ${over} % sobre la mediana`
-          : `cobraste ${pesos(invoice.unitPrice)} por ${unidadDe(pago)} y lo pactado fue ${pesos(pago.asignacion.unitPrice)}`;
+      if (invoice.unitPrice > pago.asignacion.unitPrice) {
+        const over = Math.round((invoice.unitPrice / pago.asignacion.unitPrice - 1) * 100);
+        return `cobraste ${pesos(invoice.unitPrice)} por ${unidadDe(pago)} y lo pactado fue ${pesos(pago.asignacion.unitPrice)}, ${over} % más`;
       }
     }
     if (key.id === "recibido" && pago.entrega.received) {

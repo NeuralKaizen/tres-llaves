@@ -36,7 +36,7 @@ const botiquinesQuibdo2 = (base: EntregaBase) => {
       cupo: cupoOk(base.rubro, base.approved),
       datos: {
         state: "frenada" as const,
-        checks: [ok("Proveedor validado", "RUES, DIAN y SECOP"), stop("Cobra $412.000 por botiquín: 38 % más que la mediana", "Facturas y SECOP")],
+        checks: [ok("Proveedor validado", "RUES, DIAN y SECOP"), stop("Cobra $412.000 por botiquín y lo pactado fue $298.000: 38 % más", "Asignación firmada")],
       },
       recibido: { state: "espera" as const, checks: [{ text: "La entrega no se hizo", state: "espera" as const }] },
     },

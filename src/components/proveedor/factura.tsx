@@ -61,7 +61,6 @@ const QUE_MIRA = [
   "Que la DIAN reconozca el número y la fecha",
   "Que nadie haya cobrado esta factura",
   "El precio frente a lo pactado",
-  "El precio frente a la mediana",
   "La cantidad frente a la entrega",
 ];
 

@@ -5,7 +5,7 @@ Repositorio del equipo Tres Llaves para el GovTech Hackathon 2026, reto de Recon
 **Ningún peso de la emergencia se gira sin sus tres llaves.** Cada asignación se paga por entregas, y cada entrega se gira solo cuando giran tres llaves:
 
 1. **Cupo:** hay plata en el rubro y la asignación está aprobada. Cada rubro es un porcentaje del total comprometido por todos los actores; cuando entra o sale plata los topes se recalculan, nunca por debajo de lo ya asignado, y el rubro que se llena se bloquea.
-2. **Datos:** el proveedor está validado (existencia legal, RUT, beneficiarios finales, experiencia, antecedentes; quien se inscribe tarde tiene un tope menor) y la factura electrónica es única, con precio dentro de la mediana y sin pasar lo asignado.
+2. **Datos:** el proveedor está validado (existencia legal, RUT, beneficiarios finales, experiencia, antecedentes; quien se inscribe tarde tiene un tope menor) y la factura electrónica es única y cobra el precio pactado al asignar, sin pasar lo asignado. El precio se compara con la referencia del mercado antes, cuando se eligen las ofertas.
 3. **Recibido:** quien recibió confirma con un código lo que llegó.
 
 Si una regla frena una llave, el pago se queda en la caja y lo decide una persona. Todo cambio de topes, asignaciones y decisiones queda en una bitácora.

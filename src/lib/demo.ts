@@ -10,6 +10,7 @@ import { DEFAULT_EMERGENCIA } from "@/lib/datos";
 import type { GiroEvent } from "@/lib/giros/cadena";
 import type { Giro } from "@/lib/giros/revisar";
 import type { KeyId, KeyStatus, Provider, RubroId } from "@/lib/llaves";
+import { OBRAS_VACIO, type ObrasDemo } from "@/lib/obras/tipos";
 
 export interface Session {
   account: string;
@@ -52,6 +53,8 @@ export interface DemoState {
   giros: Record<string, Giro>;
   /** La bitácora sellada de giros: cada registro guarda el hash del anterior (src/lib/giros/cadena.ts). */
   ledger: GiroEvent[];
+  /** La bitácora de obra: reportes del contratista, lo que confirmó la interventoría y lo que dijo la comunidad. */
+  obras: ObrasDemo;
 }
 
 const STORAGE = "tres-llaves:v3";
@@ -72,6 +75,7 @@ export const EMPTY: DemoState = {
   log: [],
   giros: {},
   ledger: [],
+  obras: OBRAS_VACIO,
 };
 
 let state: DemoState = EMPTY;

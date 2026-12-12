@@ -12,7 +12,7 @@ import { useSession } from "@/lib/flujos";
 import { button, rows } from "@/lib/ui";
 
 /** A dónde cae cada cuenta al entrar: el panel de su perfil. El ordenador del gasto, a su bandeja de firmas. */
-const homeOf = (account: Account) => PERFILES[perfilDe(account)].home;
+const homeOf = (account: Account) => account.home ?? PERFILES[perfilDe(account)].home;
 
 /** Los que no manejan plata no necesitan cuenta: confirman con un código o miran lo público. */
 const SIN_CUENTA = [
@@ -58,7 +58,7 @@ export function Entrar() {
     <>
       <PageIntro
         title="Entra a tu panel"
-        lead="Coordinación, quien compra, el ordenador del gasto y los proveedores trabajan con cuenta. En la demo no hay contraseña: elige quién eres."
+        lead="Coordinación, quien compra, el ordenador del gasto, los proveedores y la interventoría trabajan con cuenta. En la demo no hay contraseña: elige quién eres."
         aside={
           current ? (
             <div className="text-right">

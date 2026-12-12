@@ -11,7 +11,7 @@ registros del Estado y los contratos no tienen un identificador común.
 **Tres Llaves**: ningún peso de una emergencia se gira sin sus tres llaves:
 
 - **Cupo**: el rubro (agua, albergue, salud, alimentación, aseo) tiene tope libre y quien compra lo firmó.
-- **Datos**: la factura es válida en la DIAN (simulada), no está repetida, el precio no se sale de lo pactado ni de la mediana.
+- **Datos**: la factura es válida en la DIAN (simulada), no está repetida, cobra el precio pactado al asignar (la comparación con el mercado se hace antes, en la mesa de ofertas).
 - **Recibido**: la junta de acción comunal confirma con un código de 4 dígitos que llegó lo que se pagó.
 
 El viaje de un peso: Necesidad (EDAN de la alcaldía) → Convocatoria → Postulación → Asignación (llave Cupo) → Entrega y

@@ -5,6 +5,7 @@ const TABS = [
   { href: "/proveedor/convocatorias", label: "Convocatorias" },
   { href: "/proveedor/postulaciones", label: "Mis postulaciones" },
   { href: "/proveedor/entregas", label: "Entregas y facturas" },
+  { href: "/proveedor/obra", label: "Bitácora de obra" },
   { href: "/proveedor/empresa", label: "Mi empresa" },
 ];
 
