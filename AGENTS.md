@@ -55,6 +55,12 @@ Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo
 2. Agrega la tabla en `db/schema.sql` y corre `pnpm db:setup`.
 3. Cárgala desde `scripts/ingest.ts` con `insert()`.
 
+## Datos públicos
+
+- `src/lib/publico/`: la foto de datos reales (SECOP, censo, decretos) para la página de la gente. Rutas en `src/app/api/publico/`. Guía en `docs/datos-publicos.md`.
+- No importes `@/lib/publico` en un componente `"use client"`: carga la foto de 1,5 MB. En el navegador usa las rutas; para formatos, `@/lib/publico/texto`.
+- Para actualizar: `pnpm publico` (con `CROMA_API_KEY`) y luego `pnpm publico:revisar`. `pnpm publico:armar` rearma sin gastar créditos.
+
 ## Reglas
 
 - No inventes datos. Si una tabla está vacía, el tablero muestra los pasos para cargarla.

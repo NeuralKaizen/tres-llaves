@@ -32,6 +32,10 @@ Por ahora la demo usa datos de ejemplo y guarda lo que haces en el navegador, pa
 
 Para traer contratos reales de SECOP a ClickHouse (historial de proveedores y precios de referencia), copia `.env.example` a `.env.local`, llena la llave de Croma y los datos de ClickHouse, y corre `pnpm db:setup` y `pnpm ingest`.
 
+## Datos públicos
+
+Datos reales de SECOP, el censo y los decretos para la página de la gente: `GET /api/publico` (contadores), `/api/publico/mapa` (GeoJSON), `/api/publico/municipios`, `/api/publico/municipios/[codigo]` y `/api/publico/contratos`. Funcionan sin llaves porque sirven una foto ya armada; `pnpm publico` la actualiza con Croma. Todo está en [docs/datos-publicos.md](docs/datos-publicos.md).
+
 ## Base
 
 Parte de la plantilla abierta [croma-labs/croma-clickhouse](https://github.com/croma-labs/croma-clickhouse) (licencia MIT), compartida por la organización del hackathon. Fotos de dominio público: A1C James Salellas (U.S. Air Force) y Cpl. Lydia Gordon (U.S. Marine Corps).
