@@ -17,6 +17,8 @@ Prototipo del GovTech Hackathon 2026 (reto gasto de la emergencia). Cada entrega
 - `src/lib/flujos.ts`: los pasos que mueven un pago. Después de cada cambio de llaves llaman `girarSiListo` (`src/lib/giros/flujo.ts`): con las tres giradas, revisa todo otra vez y gira o retiene. Solo el giro pone `entrega.paid`.
 - `src/lib/giros/`: `revisar.ts` (la revisión de antes de girar y las alertas, puro), `cadena.ts` (la bitácora de giros, con las huellas guardadas; usa el SHA-256 de `src/lib/motor/cadena.ts`), `dian.ts` y `POST /api/dian` (la DIAN vía Croma). Guía en `docs/giros.md`.
 - `src/lib/motor/`: Cupo Vivo (consultas en vivo, base de precios, mesa de ofertas, bitácora encadenada).
+- `src/lib/ocds/`: los datos en OCDS 1.1 (`paqueteOcds`, pura) y las rutas `/api/ocds`. Guía en `docs/datos-abiertos.md`.
+- `vista()` también corre en el servidor: lo que importe (y lo que importen sus módulos) no puede usar hooks de React. Los hooks van en archivos `"use client"` aparte, como `src/lib/motor/usar-precios.ts`.
 
 Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo (`src/lib/croma.ts`, `src/lib/clickhouse.ts`, `scripts/`, `db/`).
 

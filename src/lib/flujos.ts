@@ -11,7 +11,7 @@ import { HOY, type Asignacion, type EmergenciaId, type Invoice } from "@/lib/dat
 import { readDemo, update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
 import { decidirGiro, girarSiListo } from "@/lib/giros/flujo";
 import { KEYS, money, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
-import { usePrecios } from "@/lib/motor/precios-vivos";
+import { usePrecios } from "@/lib/motor/usar-precios";
 import { worst } from "@/lib/revisiones";
 import { allPagos, findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
 

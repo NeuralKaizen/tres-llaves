@@ -1,17 +1,21 @@
 "use client";
 
-import { Link2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Download, Link2, ShieldAlert, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Cifra } from "@/components/base/cifra";
 import { Empty, PageIntro } from "@/components/base/seccion";
 import { usePanel } from "@/components/shell/panel-shell";
+import { EMERGENCIAS } from "@/lib/datos";
+import { readDemo } from "@/lib/demo";
 import { shortHash, verifyChain, type ChainCheck } from "@/lib/giros/cadena";
-import { useGiros } from "@/lib/giros/flujo";
+import { girosDe, useGiros } from "@/lib/giros/flujo";
 import { nitBase, type Giro } from "@/lib/giros/revisar";
 import { dateShort, money, number, when } from "@/lib/llaves";
+import { paqueteOcds } from "@/lib/ocds";
 import { button, chip, rows, type Tone } from "@/lib/ui";
+import { vistaOf } from "@/lib/vista";
 
 import { Capitulo } from "./partes";
 
@@ -41,6 +45,32 @@ function Verificar() {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Descarga todo en OCDS 1.1 (src/lib/ocds), con lo que pasó en esta demo: /api/ocds solo tiene los datos de
+ * ejemplo, porque lo de la demo vive en este navegador.
+ */
+function DescargarOcds() {
+  const descargar = () => {
+    const demo = readDemo();
+    const base = window.location.origin;
+    const paquete = paqueteOcds(
+      EMERGENCIAS.map((emergencia) => vistaOf(emergencia.id, demo)),
+      girosDe(demo),
+      { base, publicadoEn: new Date().toISOString(), uri: `${base}/api/ocds` },
+    );
+    const url = URL.createObjectURL(new Blob([JSON.stringify(paquete, null, 2)], { type: "application/json" }));
+    const link = Object.assign(document.createElement("a"), { href: url, download: "tres-llaves-ocds.json" });
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <button type="button" onClick={descargar} className={button({ variant: "secondary", size: "sm" })}>
+      <Download className="size-4" aria-hidden />
+      Descargar en OCDS
+    </button>
   );
 }
 
@@ -123,7 +153,14 @@ export function CoordinacionGiros() {
         {mine.length > 12 ? <p className="mt-4 text-[14px] text-niebla">Los 12 más recientes de {number(mine.length)} registros de esta emergencia; la bitácora completa tiene {number(ledger.length)}.</p> : null}
       </Capitulo>
 
-      <Capitulo id="giros" tono="blanco" title="Cada giro" lead="A quién fue la plata, con qué factura y cómo se verificó justo antes de salir." last>
+      <Capitulo
+        id="giros"
+        tono="blanco"
+        title="Cada giro"
+        lead="A quién fue la plata, con qué factura y cómo se verificó justo antes de salir. Todo se descarga en OCDS, el estándar de datos abiertos de contratación que usa el SECOP."
+        action={<DescargarOcds />}
+        last
+      >
         {giros.length === 0 ? (
           <Empty title="Todavía no sale plata">Los giros aparecen aquí cuando giran las tres llaves de un pago.</Empty>
         ) : (

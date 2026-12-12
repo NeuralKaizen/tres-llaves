@@ -54,6 +54,10 @@ Para traer contratos reales de SECOP a ClickHouse (historial de proveedores y pr
 
 La revisión de antes de girar, las alertas y la bitácora sellada están en `src/lib/giros/`; `POST /api/dian` consulta una factura real en la DIAN vía Croma. Cómo probarlo en la demo: [docs/giros.md](docs/giros.md).
 
+## Datos abiertos (OCDS)
+
+Todas las contrataciones salen en el Estándar de Datos de Contrataciones Abiertas (OCDS 1.1), el mismo del SECOP: `GET /api/ocds` y `/api/ocds/{id}`, validados contra el esquema oficial. Cada asignación es un proceso; sus entregas, sus tres llaves y sus giros van en la implementación del contrato. Desde Coordinación → Giros se descarga con lo que pasó en la demo. Todo en [docs/datos-abiertos.md](docs/datos-abiertos.md).
+
 ## Datos públicos
 
 Datos reales de SECOP, el censo y los decretos para la página de la gente: `GET /api/publico` (contadores), `/api/publico/mapa` (GeoJSON), `/api/publico/municipios`, `/api/publico/municipios/[codigo]` y `/api/publico/contratos`. Funcionan sin llaves porque sirven una foto ya armada; `pnpm publico` la actualiza con Croma. Todo está en [docs/datos-publicos.md](docs/datos-publicos.md).

@@ -1,8 +1,8 @@
 // La base de precios en vivo: la página arranca con la copia local y, si /api/precios responde, toma las filas
 // de ClickHouse. Si la ruta falla, sigue con la copia local y lo dice. Sin "use client" a propósito: `vista()`
-// lee `baseActual()` también en el servidor, donde siempre es la copia local; el hook solo se usa en el navegador.
-
-import { useSyncExternalStore } from "react";
+// lee `baseActual()` también en el servidor, donde siempre es la copia local. Por eso este archivo no importa
+// nada de React: el hook `usePrecios` está en ./usar-precios.ts. Si un módulo del servidor llega a algo que
+// importa un hook, Next no compila esa ruta.
 
 import { BASE_LOCAL, type OrigenBase, type PrecioRef } from "./precios";
 
@@ -38,7 +38,7 @@ async function load() {
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void) {
+export function subscribe(listener: () => void) {
   listeners.add(listener);
   void load();
   return () => {
@@ -49,11 +49,5 @@ function subscribe(listener: () => void) {
 /** La base de precios que usan las revisiones en este momento. */
 export const baseActual = (): BaseViva => state;
 
-/** La base de precios, con su origen. En el servidor y en el primer render es la copia local. */
-export function usePrecios(): BaseViva {
-  return useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => LOCAL,
-  );
-}
+/** La copia local, la que se usa en el servidor y en el primer render. */
+export const baseLocal = (): BaseViva => LOCAL;

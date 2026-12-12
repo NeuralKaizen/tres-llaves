@@ -9,7 +9,7 @@ import type { EmergenciaId } from "@/lib/datos";
 import { useVista } from "@/lib/flujos";
 import { dateLong, number, pesos } from "@/lib/llaves";
 import { FUENTE_BASE, referencia, referenciaDeItem, semaforo, TOLERANCIA_VERDE, type PrecioRef, type Referencia, type Semaforo } from "@/lib/motor/precios";
-import { usePrecios } from "@/lib/motor/precios-vivos";
+import { usePrecios } from "@/lib/motor/usar-precios";
 import { button, chip, container, field, fieldLabel, rows, type Tone } from "@/lib/ui";
 
 import { Capitulo, Dato, HASTA_EL_PIE } from "./partes";
