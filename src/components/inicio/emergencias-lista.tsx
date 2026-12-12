@@ -37,7 +37,7 @@ export function EmergenciasLista() {
           <li key={emergencia.id}>
             <Link href={`/emergencias/${emergencia.id}`} className="group grid gap-8 py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-12">
               <div className="relative h-60 overflow-hidden rounded-[24px] bg-piedra lg:h-full lg:min-h-[15rem]">
-                <Foto id={emergencia.photo} priority={index === 0} sizes="(min-width: 1024px) 22rem, 100vw" imgClassName="transition-transform duration-700 group-hover:scale-[1.03]" />
+                <Foto id={emergencia.photo} credit="texto" priority={index === 0} sizes="(min-width: 1024px) 22rem, 100vw" imgClassName="transition-transform duration-700 group-hover:scale-[1.03]" />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-start justify-between gap-6">

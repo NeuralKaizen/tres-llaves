@@ -93,3 +93,8 @@ export function censusByDepartment(code: string): Promise<Page<CensusMunicipalit
 export function ipmByDepartment(code: string): Promise<Page<MunicipalIpm>> {
   return croma("/co/dane/municipal-ipm/v1", { territory_code: code, per_page: 500 });
 }
+
+/** La factura electrónica en la DIAN y sus eventos RADIAN (reclamo, recibo, endoso), por CUFE y NIT del emisor. */
+export function dianDocument(cufe: string, nit: string): Promise<unknown> {
+  return croma("/co/dian/electronic-document/v1", { cufe, document_number: nit });
+}

@@ -17,6 +17,7 @@ import { button, card, chip, container, lead as leadClass, sectionTitle } from "
 import { allPagos, type Pago, type Vista } from "@/lib/vista";
 
 import { faltaDe, llavesPendientes, viajeDe, type Paso, type PasoEstado } from "./derivar";
+import { GiroPublico } from "./giro";
 import { Capitulo, Dato, HASTA_EL_PIE, useHydrated } from "./partes";
 import { ReporteAyuda, ReporteEntrega } from "./reporte";
 
@@ -29,6 +30,8 @@ function estadoEnUnaFrase(pago: Pago): string {
     const reason = reasonOf(pago);
     return `${reason ? `La llave de ${reason.key} lo frenó` : "Una regla lo frenó"} antes de pagarse. Ahora lo decide una persona y la plata sigue en la caja.`;
   }
+  // Las tres giraron y la plata aún no sale: la plataforma está revisando la factura antes de girar.
+  if (llavesPendientes(pago).length === 0) return "Giraron las tres llaves: la plataforma revisa la factura en la DIAN antes de girar.";
   return `En espera: falta ${llavesPendientes(pago)
     .map((key) => faltaDe(pago, key.id))
     .join(" y ")}.`;
@@ -98,7 +101,9 @@ function useAlcance(count: number) {
       if (frame) cancelAnimationFrame(frame);
     };
   }, [count]);
-  return { refs, reached: reduce ? count - 1 : reached };
+  // Con "reducir animaciones" se muestra todo, pero solo después de hidratar: el servidor no sabe la preferencia.
+  const hydrated = useHydrated();
+  return { refs, reached: reduce && hydrated ? count - 1 : reached };
 }
 
 /** El viaje de un peso: una línea de tiempo vertical, numerada, de la necesidad al giro. */
@@ -368,6 +373,8 @@ export function PagoPublico({ id, folio }: { id: EmergenciaId; folio: string }) 
         <Llaves pago={pago} />
         <p className="mt-10 text-[13.5px] text-niebla">La DIAN, el RUES y la revisión con IA (Jev) son simulados en esta demo.</p>
       </Capitulo>
+
+      <GiroPublico pago={pago} />
 
       {/* Solo se reporta en una emergencia activa y sobre una entrega que no se rechazó */}
       {active && !pago.rejected ? (

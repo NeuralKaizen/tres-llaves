@@ -1,15 +1,16 @@
 "use client";
 
 // Los pasos que mueven un pago: asignar una oferta, aprobar el cupo, cargar la factura, confirmar el recibido
-// y decidir un pago frenado. Cada uno cambia las llaves, deja la línea en la bitácora y, si ya giraron las
-// tres, marca el pago como girado.
+// y decidir un pago frenado. Cada uno cambia las llaves y deja la línea en la bitácora; si ya giraron las
+// tres, `girarSiListo` revisa el giro y lo hace (src/lib/giros/flujo.ts).
 
 import { useMemo } from "react";
 
 import { findAccount, type Account } from "@/lib/cuentas";
 import { HOY, type Asignacion, type EmergenciaId, type Invoice } from "@/lib/datos";
 import { update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
-import { KEYS, money, phaseOf, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
+import { decidirGiro, girarSiListo } from "@/lib/giros/flujo";
+import { KEYS, money, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
 import { usePrecios } from "@/lib/motor/precios-vivos";
 import { worst } from "@/lib/revisiones";
 import { findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
@@ -40,20 +41,14 @@ function applyKeys(
   patch: EntregaPatch,
   log: { who: string; what: string },
 ): DemoState {
-  const merged = { ...pago.keys, ...keys };
-  const turnsPaid = phaseOf(merged) === "pagada" && !pago.entrega.paid;
+  // Si con esto giran las tres llaves, la plata todavía no sale: después de este cambio, `girarSiListo`
+  // revisa todo otra vez (DIAN incluida) y gira o retiene. Ver src/lib/giros/flujo.ts.
   const id = pago.entrega.id;
   return {
     ...current,
     keys: { ...current.keys, [id]: { ...current.keys[id], ...keys } },
-    entregas: { ...current.entregas, [id]: { ...current.entregas[id], ...patch, ...(turnsPaid ? { paid: HOY } : {}) } },
-    log: [
-      ...(turnsPaid
-        ? [{ emergencia: pago.emergencia, at: nowIso(), who: "La plataforma", what: `Giró el pago ${pago.entrega.folio}: ${money(pago.entrega.amount)} a ${pago.provider?.name ?? "el proveedor"}` }]
-        : []),
-      { emergencia: pago.emergencia, at: nowIso(), ...log },
-      ...current.log,
-    ],
+    entregas: { ...current.entregas, [id]: { ...current.entregas[id], ...patch } },
+    log: [{ emergencia: pago.emergencia, at: nowIso(), ...log }, ...current.log],
   };
 }
 
@@ -77,6 +72,7 @@ export function aprobarCupo(pago: Pago, who: string) {
       { who, what: `Aprobó el cupo del pago ${pago.entrega.folio}` },
     ),
   );
+  void girarSiListo(pago.entrega.id);
 }
 
 /**
@@ -170,6 +166,7 @@ export function registrarFactura(pago: Pago, invoice: Invoice, checks: Check[], 
       },
     ),
   );
+  void girarSiListo(pago.entrega.id);
 }
 
 /* ---------- Comunidad ---------- */
@@ -201,6 +198,7 @@ export function confirmarRecibido(pago: Pago, qty: number, note?: string) {
       },
     ),
   );
+  void girarSiListo(pago.entrega.id);
 }
 
 /* ---------- Coordinación ---------- */
@@ -211,6 +209,8 @@ const afterColon = (note: string) => (/^\p{Lu}\p{Ll}/u.test(note) ? note.charAt(
 /** Una persona decide un pago frenado: lo libera (giran las llaves frenadas) o lo rechaza. */
 export function decidir(pago: Pago, outcome: "liberado" | "rechazado", raw: string, who = "Coordinación de la emergencia") {
   const note = afterColon(raw.trim());
+  // Si lo que frenó fue la revisión de antes de girar, la decisión también cuenta para el giro.
+  decidirGiro(pago, outcome, who, note);
   if (outcome === "rechazado") {
     update((current) => ({
       ...current,
@@ -228,6 +228,7 @@ export function decidir(pago: Pago, outcome: "liberado" | "rechazado", raw: stri
   update((current) =>
     applyKeys(current, pago, freed, { decision: { outcome, by: who, date: HOY, note } }, { who, what: `Liberó el pago ${pago.entrega.folio}: ${note}` }),
   );
+  void girarSiListo(pago.entrega.id);
 }
 
 /** Busca un pago por el código del SMS en todas las emergencias. */

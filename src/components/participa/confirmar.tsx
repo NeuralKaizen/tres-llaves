@@ -9,7 +9,8 @@ import { KeyRow, StateIcon } from "@/components/base/llaves";
 import { WordReveal } from "@/components/motion/reveal";
 import { useDemo } from "@/lib/demo";
 import { confirmarRecibido, findByCode } from "@/lib/flujos";
-import { dateLong, money, number } from "@/lib/llaves";
+import { useGiros } from "@/lib/giros/flujo";
+import { dateLong, KEYS, money, number } from "@/lib/llaves";
 import { button, card, field, fieldLabel, lead, pageTitle } from "@/lib/ui";
 import { allPagos, type Pago } from "@/lib/vista";
 
@@ -265,15 +266,33 @@ export function Confirmar() {
 function Resultado({ pago, onAgain }: { pago: Pago; onAgain: () => void }) {
   const recibido = pago.keys.recibido.state;
   const paid = pago.phase === "pagada";
-  const title = paid ? "Se giró el pago" : recibido === "frenada" ? "El pago quedó frenado" : "Tu confirmación quedó registrada";
+  // Con las tres llaves giradas, la plataforma revisa la factura otra vez antes de girar (src/lib/giros).
+  const { giros } = useGiros(pago.emergencia);
+  const giro = giros.find((item) => item.entrega === pago.entrega.id);
+  const allTurned = KEYS.every((key) => pago.keys[key.id].state === "girada");
+  const revisando = allTurned && !paid && !giro;
+  const retenido = !paid && recibido === "girada" && (giro?.state === "retenido" || giro?.state === "rechazado");
+  const title = paid
+    ? "Se giró el pago"
+    : revisando
+      ? "Giraron las tres llaves"
+      : retenido
+        ? "El giro quedó retenido"
+        : recibido === "frenada"
+          ? "El pago quedó frenado"
+          : "Tu confirmación quedó registrada";
   const text = paid
-    ? `Con tu confirmación giraron las tres llaves: ${pago.provider?.name ?? "el proveedor"} recibe ${money(pago.entrega.amount)}.`
-    : recibido === "frenada"
-      ? "Coordinación revisa lo que reportaste antes de pagar. La plata sigue en la caja."
-      : "El pago sale cuando las otras llaves giren. Ya no depende de ti.";
+    ? `Con tu confirmación giraron las tres llaves: ${giro?.payee.name ?? pago.provider?.name ?? "el proveedor"} recibe ${money(giro?.amount ?? pago.entrega.amount)}.`
+    : revisando
+      ? "La plataforma revisa la factura en la DIAN antes de girar."
+      : retenido
+        ? `Tu confirmación quedó. Antes de girar se encontró algo: ${giro?.reason ?? "lo revisa una persona"}. Coordinación lo decide y la plata sigue en la caja.`
+        : recibido === "frenada"
+          ? "Coordinación revisa lo que reportaste antes de pagar. La plata sigue en la caja."
+          : "El pago sale cuando las otras llaves giren. Ya no depende de ti.";
   return (
     <div>
-      <StateIcon state={paid ? "girada" : recibido === "frenada" ? "frenada" : "espera"} className="size-12" />
+      <StateIcon state={paid ? "girada" : recibido === "frenada" || retenido ? "frenada" : "espera"} className="size-12" />
       <p className="mt-5 font-display text-[30px] leading-tight font-semibold tracking-[-0.03em] text-tinta">{title}</p>
       <p className="mt-3 text-[16px] leading-relaxed text-niebla">{text}</p>
       <div className="mt-7 border-t border-linea pt-6">
