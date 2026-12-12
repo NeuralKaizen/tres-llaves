@@ -91,6 +91,10 @@ export interface Provider {
   registered: string;
   status: ProviderStatus;
   checks: Check[];
+  /** De dónde salieron sus revisiones: fuentes oficiales consultadas con Croma, o simuladas. */
+  fuente?: "croma" | "simulado";
+  /** Solo si se consultó en fuentes oficiales: el monto máximo que su trayectoria permite, en millones, y por qué. */
+  trayectoria?: { cap: number; razon: string };
 }
 
 export const BANDS = [
@@ -109,12 +113,25 @@ export const daysBetween = (from: string, to: string) => Math.round((dayMs(to) -
 /** Suma días a una fecha ISO. */
 export const addDays = (day: string, days: number) => new Date(dayMs(day) + days * 86_400_000).toISOString().slice(0, 10);
 
+type ProviderCap = Pick<Provider, "registered" | "founded" | "status"> & Pick<Partial<Provider>, "trayectoria">;
+
 /**
- * El monto máximo que un proveedor puede recibir en una emergencia. Quien ya estaba inscrito antes de la
- * emergencia arranca con el tope completo; quien se inscribe tarde queda con uno menor; una empresa creada
- * después del desastre tiene un tope mínimo y la revisa una persona.
+ * El monto máximo que un proveedor puede recibir en una emergencia: el menor entre la regla del tiempo y, si se
+ * consultó en fuentes oficiales, lo que su trayectoria con el Estado permite.
  */
-export function capFor(provider: Pick<Provider, "registered" | "founded" | "status">, start: string): { cap: number; rule: string } {
+export function capFor(provider: ProviderCap, start: string): { cap: number; rule: string } {
+  const tiempo = capDelTiempo(provider, start);
+  const trayectoria = provider.trayectoria;
+  if (!trayectoria || provider.status === "rechazado" || trayectoria.cap >= tiempo.cap) return tiempo;
+  return { cap: trayectoria.cap, rule: `${trayectoria.razon}: tope de ${money(trayectoria.cap)}` };
+}
+
+/**
+ * La regla del tiempo. Quien ya estaba inscrito antes de la emergencia arranca con el tope completo; quien se
+ * inscribe tarde queda con uno menor; una empresa creada después del desastre tiene un tope mínimo y la revisa
+ * una persona.
+ */
+export function capDelTiempo(provider: ProviderCap, start: string): { cap: number; rule: string } {
   if (provider.status === "rechazado") return { cap: 0, rule: "No pasó la validación: no puede recibir plata de la emergencia" };
   if (dayMs(provider.founded) >= dayMs(start)) {
     return { cap: NEW_COMPANY_CAP, rule: `La empresa se creó después del desastre: tope de $${NEW_COMPANY_CAP} M y la revisa una persona` };

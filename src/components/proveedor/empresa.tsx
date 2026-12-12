@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Cifra } from "@/components/base/cifra";
 import { PageIntro } from "@/components/base/seccion";
@@ -12,14 +12,19 @@ import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { EMERGENCIAS, HOY } from "@/lib/datos";
 import { addProvider, signIn } from "@/lib/demo";
 import { dateLong, money, RUBRO_IDS, rubroName, type Provider } from "@/lib/llaves";
+import { consultarProveedor, type Avance } from "@/lib/motor/consulta";
+import { FUENTES } from "@/lib/motor/perfil";
 import { easeSalida } from "@/lib/motion";
 import {
   BORRADOR_VACIO,
   desastreDe,
+  digitsOf,
   EJEMPLOS_INSCRIPCION,
+  esInventada,
   faltantes,
   formatNit,
   inscribir,
+  inscribirReal,
   reglaEnPalabras,
   sameNit,
   tramoDe,
@@ -53,21 +58,60 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
   const [intento, setIntento] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [ronda, setRonda] = useState(0);
+  // La consulta en vivo: cómo va cada fuente mientras corre, y si Croma no está disponible aquí.
+  const [avance, setAvance] = useState<Avance | null>(null);
+  const [sinCroma, setSinCroma] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const turno = useRef(0);
 
-  const errores = faltantes(borrador);
+  // Las empresas inventadas de la demo se revisan con datos simulados; cualquier otro NIT, en las fuentes oficiales.
+  const vivo = !sinCroma && !esInventada(borrador.nit);
+  const errores = faltantes(borrador, vivo);
   const repetido = providersOf(demo).find((item) => sameNit(item.nit, borrador.nit));
   if (repetido && !errores.nit) errores.nit = `Ese NIT ya está inscrito: es de ${repetido.name}`;
   const listo = Object.keys(errores).length === 0;
   const ver = (key: keyof Borrador) => (intento ? errores[key] : undefined);
 
-  const cambiar = (patch: Partial<Borrador>) => {
-    setBorrador((current) => ({ ...current, ...patch }));
+  const soltar = () => {
+    turno.current += 1;
+    setAvance(null);
     setResultado(null);
   };
-  const revisar = () => {
-    setIntento(true);
-    if (!listo) return;
+  const cambiar = (patch: Partial<Borrador>) => {
+    setBorrador((current) => ({ ...current, ...patch }));
+    soltar();
+  };
+  const simular = () => {
     setResultado(inscribir(borrador, emergencia));
+    setRonda((n) => n + 1);
+  };
+  const revisar = async () => {
+    setIntento(true);
+    if (!listo || avance) return;
+    if (!vivo) return simular();
+    const mio = ++turno.current;
+    setResultado(null);
+    setAviso(null);
+    setAvance({});
+    const consulta = await consultarProveedor(digitsOf(borrador.nit).slice(0, 9), (next) => {
+      if (turno.current === mio) setAvance(next);
+    });
+    if (turno.current !== mio) return;
+    setAvance(null);
+    if (!consulta.disponible) {
+      // Sin llave de Croma en este servidor: se revisa con datos simulados, y se dice.
+      setSinCroma(true);
+      if (Object.keys(faltantes(borrador)).length) {
+        setAviso("Las fuentes oficiales no están disponibles aquí. Escribe la razón social y la fecha de constitución para revisar con datos simulados.");
+        return;
+      }
+      setAviso("Las fuentes oficiales no están disponibles aquí: esta revisión usa datos simulados.");
+      return simular();
+    }
+    const real = inscribirReal(borrador, emergencia, consulta.respuestas, consulta.repUsado);
+    // La razón social y la fecha del RUES mandan sobre las escritas a mano.
+    setBorrador((current) => ({ ...current, name: real.provider.name, founded: real.provider.founded }));
+    setResultado(real);
     setRonda((n) => n + 1);
   };
   const guardar = () => {
@@ -91,7 +135,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
         lead={
           siguiente
             ? "Para postularte necesitas estar inscrita. Llena tu expediente: cuando pase las revisiones, vuelves a la convocatoria."
-            : "Llena tu expediente. La plataforma consulta el RUES, la DIAN, la Procuraduría y la Contraloría, y Jev revisa que lo que vendes tenga que ver con lo que haces. Cada revisión deja su sello."
+            : "Llena tu expediente. La plataforma consulta en vivo el RUES, SECOP, la Procuraduría, la Contaduría y la Contraloría, y compara lo que vendes con tu actividad registrada. Cada revisión deja su sello."
         }
       />
 
@@ -106,7 +150,8 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                   type="button"
                   onClick={() => {
                     setBorrador(ejemplo.borrador);
-                    setResultado(null);
+                    soltar();
+                    setAviso(null);
                     setIntento(false);
                   }}
                   className={pill(borrador.nit === ejemplo.borrador.nit)}
@@ -138,7 +183,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                   onBlur={() => setBorrador((current) => ({ ...current, nit: formatNit(current.nit) }))}
                 />
               </Campo>
-              <Campo id="founded" label="Fecha de constitución" hint="Como aparece en la cámara de comercio" error={ver("founded")}>
+              <Campo id="founded" label="Fecha de constitución" hint={vivo ? "Si la dejas vacía, la trae el RUES" : "Como aparece en la cámara de comercio"} error={ver("founded")}>
                 <input
                   id="founded"
                   type="date"
@@ -150,7 +195,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                 />
               </Campo>
               <div className="sm:col-span-2">
-                <Campo id="name" label="Razón social" error={ver("name")}>
+                <Campo id="name" label="Razón social" hint={vivo ? "Si la dejas vacía, la trae el RUES" : undefined} error={ver("name")}>
                   <input
                     id="name"
                     autoComplete="organization"
@@ -163,7 +208,7 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
                 </Campo>
               </div>
               <div className="sm:col-span-2">
-                <Campo id="sells" label="Qué vendes" hint="En tus palabras. Jev lo compara con la actividad de tu RUT." error={ver("sells")}>
+                <Campo id="sells" label="Qué vendes" hint={vivo ? "En tus palabras. Se compara con la actividad que registraste en la cámara de comercio." : "En tus palabras. Jev lo compara con la actividad de tu RUT."} error={ver("sells")}>
                   <input
                     id="sells"
                     className={field}
@@ -199,10 +244,18 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
 
               <div className="flex flex-wrap items-center justify-between gap-5 border-t border-linea pt-7 sm:col-span-2">
                 <p className="max-w-[24rem] text-[14px] leading-snug text-niebla">
-                  {resultado ? "Si cambias algo, el expediente vuelve a revisarse." : "Las consultas son simuladas en esta demo. Toman un par de segundos."}
+                  {aviso
+                    ? aviso
+                    : avance
+                      ? "Consultando las fuentes oficiales. Una empresa que nadie ha consultado puede tardar hasta dos minutos."
+                      : resultado
+                        ? "Si cambias algo, el expediente vuelve a revisarse."
+                        : vivo
+                          ? "Tu NIT se consulta en vivo en las fuentes oficiales con Croma. Puede tardar hasta dos minutos."
+                          : "Esta empresa es inventada para la demo: sus consultas son simuladas. Toman un par de segundos."}
                 </p>
-                <button type="submit" className={button({ variant: resultado ? "secondary" : "primary", size: "lg" })}>
-                  {resultado ? "Revisar otra vez" : "Revisar mi empresa"}
+                <button type="submit" disabled={Boolean(avance)} className={button({ variant: resultado ? "secondary" : "primary", size: "lg" })}>
+                  {avance ? "Consultando" : resultado ? "Revisar otra vez" : "Revisar mi empresa"}
                 </button>
               </div>
             </form>
@@ -217,20 +270,26 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
               >
                 <p className="text-[14px] font-medium text-niebla">Resultado</p>
                 <h3 className="mt-2 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-tinta">
-                  {resultado.provider.status === "validado" ? "Tu empresa pasó las revisiones" : "Tu empresa queda en revisión"}
+                  {resultado.provider.status === "validado"
+                    ? "Tu empresa pasó las revisiones"
+                    : resultado.provider.status === "revision"
+                      ? "Tu empresa queda en revisión"
+                      : "Tu empresa no pasó las revisiones"}
                 </h3>
                 <p className="mt-3 max-w-[36rem] text-[16px] leading-relaxed text-niebla">
                   {resultado.rule}.
                   {resultado.provider.status === "revision"
                     ? " Puedes inscribirte y postularte; antes de que te asignen, una persona revisa tu expediente."
-                    : " Ya puedes postularte a las convocatorias de tus rubros."}
+                    : resultado.provider.status === "rechazado"
+                      ? " Tu expediente queda guardado con lo que respondieron las fuentes, a la vista de quien compra."
+                      : " Ya puedes postularte a las convocatorias de tus rubros."}
                 </p>
-                {resultado.provider.status === "revision" ? (
+                {resultado.provider.status !== "validado" ? (
                   <ul className="mt-4 space-y-1.5">
                     {resultado.provider.checks
-                      .filter((check) => check.state === "frenada")
+                      .filter((check) => check.state !== "girada")
                       .map((check) => (
-                        <li key={check.text} className="border-l-2 border-alerta pl-3 text-[15px] text-tinta">
+                        <li key={check.text} className={`border-l-2 pl-3 text-[15px] text-tinta ${check.state === "frenada" ? "border-alerta" : "border-maiz-800"}`}>
                           {check.text}
                         </li>
                       ))}
@@ -255,6 +314,8 @@ function Inscripcion({ onSaved }: { onSaved: () => void }) {
               status={resultado?.provider.status}
               cap={resultado?.cap}
               emergenciaName={desastreDe(emergencia)}
+              pendientes={vivo ? ["RUES", "SECOP", "Procuraduría", "Contaduría", "Contraloría"] : undefined}
+              enCurso={avance ? FUENTES.map((fuente) => ({ name: fuente.name, what: fuente.what, estado: avance[fuente.id] })) : undefined}
             />
           </div>
         </div>

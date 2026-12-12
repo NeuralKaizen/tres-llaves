@@ -1,14 +1,17 @@
 "use client";
 
-import { ArrowUpRight, ScanSearch } from "lucide-react";
+import { ArrowUpRight, FileUp, ScanSearch } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+
+import type { FacturaLeida } from "@/app/api/factura/route";
 
 import { KeyRow, StateIcon } from "@/components/base/llaves";
 import { HOY } from "@/lib/datos";
 import { registrarFactura } from "@/lib/flujos";
 import { money, number, pesos, type Check, type KeyState, type Provider } from "@/lib/llaves";
+import { bytesABase64, pdfDeEjemplo } from "@/lib/motor/pdf-ejemplo";
 import { easeSalida } from "@/lib/motion";
 import { ejemplosDeFactura, facturaDe, revisarPorParte, type FacturaInput, type ParteFactura } from "@/lib/proveedor/facturas";
 import { estadoDe, motivoFrenado } from "@/lib/proveedor/panel";
@@ -25,11 +28,31 @@ interface Form {
   unitPrice: string;
 }
 
-const toInput = (form: Form): FacturaInput => ({
+/** Lo que Claude leyó de un PDF: lo que no cabe en el formulario se guarda aparte para revisarlo. */
+interface Lectura {
+  archivo: string;
+  /** Para abrir el PDF que se leyó. */
+  url: string;
+  modelo: string;
+  ms: number;
+  cufe: string;
+  nitEmisor: string;
+  totalImpreso: number;
+  observaciones: string;
+  /** Cuántas líneas traía la factura. */
+  lineas: number;
+}
+
+type RespuestaFactura = { estado: "ok"; modelo: string; ms: number; data: FacturaLeida } | { estado: "error"; codigo: string; mensaje: string };
+
+const MAX_PDF = 3 * 1024 * 1024;
+
+const toInput = (form: Form, lectura: Lectura | null): FacturaInput => ({
   number: form.number,
   date: form.date,
   qty: Number(form.qty || 0),
   unitPrice: Number(form.unitPrice || 0),
+  ...(lectura ? { cufe: lectura.cufe, nitEmisor: lectura.nitEmisor || undefined } : {}),
 });
 
 /** Lo que mira cada revisión, en el orden de `revisarPorParte`. Se ve mientras la lupa todavía no llega. */
@@ -77,8 +100,12 @@ export function FacturaEntrega({
   // La revisión que mira la lupa; 99 = terminó (las marcas se ven todas).
   const [step, setStep] = useState(99);
   const [foco, setFoco] = useState<ParteFactura | null>(null);
+  // La factura leída de un PDF, si se subió uno.
+  const [lectura, setLectura] = useState<Lectura | null>(null);
+  const [leyendo, setLeyendo] = useState(false);
+  const [avisoPdf, setAvisoPdf] = useState<string | null>(null);
 
-  const input = toInput(form);
+  const input = toInput(form, lectura);
   const ready = form.number.trim().length > 0 && input.qty > 0 && input.unitPrice > 0 && form.date.length === 10;
   const revisiones = ready ? revisarPorParte(input, pago, provider, todos) : [];
   const checks = revisiones.map((item) => item.check);
@@ -100,7 +127,98 @@ export function FacturaEntrega({
   const set = (patch: Partial<Form>) => {
     setForm((current) => ({ ...current, ...patch }));
     setExample(null);
+    // El CUFE leído es de la factura del PDF: si cambia el número, ya es otra factura.
+    if (patch.number !== undefined) setLectura(null);
   };
+
+  /** Manda el PDF a /api/factura: Claude lo lee y llena el formulario. Las revisiones siguen siendo las reglas. */
+  const leerPdf = async (pdf: string, archivo: string, url: string) => {
+    setLeyendo(true);
+    setAvisoPdf(null);
+    try {
+      const response = await fetch("/api/factura", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pdf, productos: [pago.asignacion.item] }),
+      });
+      const body = (await response.json().catch(() => null)) as RespuestaFactura | null;
+      if (!body || body.estado !== "ok") {
+        const codigo = body?.estado === "error" ? body.codigo : "";
+        throw new Error(
+          codigo === "sin_clave"
+            ? "La lectura con Claude no está disponible en este servidor: falta su clave. Puedes llenar la factura a mano."
+            : body?.estado === "error"
+              ? `No se pudo leer el PDF: ${body.mensaje}. Puedes llenar la factura a mano.`
+              : "No se pudo leer el PDF. Puedes llenar la factura a mano.",
+        );
+      }
+      const leida = body.data;
+      const linea = leida.items.find((item) => item.productoPactado === pago.asignacion.item) ?? leida.items[0];
+      setForm({
+        number: leida.numero.toUpperCase(),
+        date: leida.fecha || HOY,
+        qty: linea ? String(Math.round(linea.cantidad)) : "",
+        unitPrice: linea ? String(Math.round(linea.precioUnit)) : "",
+      });
+      setExample(null);
+      setLectura((previous) => {
+        if (previous) URL.revokeObjectURL(previous.url);
+        return {
+          archivo,
+          url,
+          modelo: body.modelo,
+          ms: body.ms,
+          cufe: leida.cufe,
+          nitEmisor: leida.nitEmisor,
+          totalImpreso: leida.totalImpreso,
+          observaciones: leida.observaciones,
+          lineas: leida.items.length,
+        };
+      });
+      escanear();
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      setAvisoPdf(error instanceof Error ? error.message : "No se pudo leer el PDF. Puedes llenar la factura a mano.");
+    } finally {
+      setLeyendo(false);
+    }
+  };
+
+  /** Un PDF de ejemplo de esta entrega; `inflado` sube 35 % el precio para ver que las reglas lo frenan. */
+  const leerEjemplo = (inflado: boolean) => {
+    const numero = ejemplos[0].input.number;
+    const { binario, nombre } = pdfDeEjemplo({
+      numero,
+      cufe: facturaDe({ number: numero, date: HOY, qty: 0, unitPrice: 0 }).cufe,
+      fecha: HOY,
+      emisor: provider.name,
+      nit: provider.nit,
+      cliente: pago.buyer,
+      folio: pago.entrega.folio,
+      lugar: pago.municipio?.name ?? "el territorio",
+      lineas: [
+        {
+          descripcion: pago.asignacion.item,
+          cantidad: pago.entrega.qty,
+          precioUnit: inflado ? Math.round((pago.asignacion.unitPrice * 1.35) / 100) * 100 : pago.asignacion.unitPrice,
+        },
+      ],
+    });
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(binario, (char) => char.charCodeAt(0))], { type: "application/pdf" }));
+    void leerPdf(btoa(binario), nombre, url);
+  };
+
+  const subirPdf = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_PDF) {
+      setAvisoPdf("El PDF pasa de 3 MB.");
+      return;
+    }
+    await leerPdf(bytesABase64(new Uint8Array(await file.arrayBuffer())), file.name, URL.createObjectURL(file));
+  };
+
+  // Lo que el PDF dice que suma, contra cantidad por precio: si no cuadra, hay algo que mirar antes de enviarla.
+  const descuadre = lectura && lectura.totalImpreso > 0 && Math.abs(lectura.totalImpreso - input.qty * input.unitPrice) > lectura.totalImpreso * 0.01;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready) return;
@@ -151,6 +269,52 @@ export function FacturaEntrega({
             </button>
           ))}
         </div>
+      ) : null}
+
+      {!sent ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[14px] text-niebla">O sube el PDF y Claude lo lee por ti</span>
+          <label className={`${pill(false)} h-9 cursor-pointer text-[13.5px] ${leyendo ? "pointer-events-none opacity-50" : ""}`}>
+            <FileUp className="size-4" aria-hidden />
+            Subir un PDF
+            <input
+              type="file"
+              accept="application/pdf"
+              className="sr-only"
+              disabled={leyendo}
+              onChange={(event) => {
+                void subirPdf(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <button type="button" disabled={leyendo} onClick={() => leerEjemplo(false)} className={`${pill(false)} h-9 text-[13.5px] disabled:opacity-50`}>
+            PDF de ejemplo
+          </button>
+          <button type="button" disabled={leyendo} onClick={() => leerEjemplo(true)} className={`${pill(false)} h-9 text-[13.5px] disabled:opacity-50`}>
+            PDF con el precio inflado
+          </button>
+        </div>
+      ) : null}
+      {sent ? null : leyendo ? (
+        <p role="status" className="mt-3 text-[14px] text-niebla">
+          Claude está leyendo el PDF. Tarda unos segundos.
+        </p>
+      ) : avisoPdf ? (
+        <p role="alert" className="mt-3 max-w-[52rem] text-[14px] leading-snug text-alerta">
+          {avisoPdf}
+        </p>
+      ) : lectura ? (
+        <p role="status" className="mt-3 max-w-[52rem] text-[14px] leading-snug text-niebla">
+          Claude leyó{" "}
+          <a href={lectura.url} target="_blank" rel="noreferrer" className="font-medium text-tinta underline underline-offset-4">
+            {lectura.archivo}
+          </a>{" "}
+          en {(lectura.ms / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} segundos y llenó la factura. La lectura no decide nada: la revisan las mismas reglas.
+          {lectura.lineas > 1 ? ` El PDF trae ${lectura.lineas} líneas y se tomó la de ${pago.asignacion.item.toLowerCase()}.` : ""}
+          {lectura.observaciones ? ` ${lectura.observaciones}` : ""}
+          {descuadre ? <span className="font-medium text-alerta"> El total impreso, {pesos(lectura.totalImpreso)}, no cuadra con cantidad por precio.</span> : null}
+        </p>
       ) : null}
 
       <form
@@ -254,7 +418,7 @@ export function FacturaEntrega({
           <div className="mt-7 border-t border-dashed border-linea pt-5">
             <Parte marca={marca("cufe")}>
               <p className="text-[12.5px] font-medium text-niebla">CUFE, el código único de la factura ante la DIAN</p>
-              <p className="num mt-1 font-mono text-[12.5px] break-all text-tinta">{cufe || "Sale del número de la factura"}</p>
+              <p className="num mt-1 font-mono text-[12.5px] break-all text-tinta">{cufe || "Sale del número de la factura, o del PDF si subes uno"}</p>
             </Parte>
           </div>
 
@@ -321,7 +485,9 @@ export function FacturaEntrega({
               <button type="submit" disabled={!ready || scanning} className={`mt-5 w-full ${button({ variant: ready && state === "girada" ? "go" : "primary", size: "lg" })}`}>
                 Enviar la factura
               </button>
-              <p className="mt-4 text-[13px] text-niebla">En esta demo la DIAN está simulada: el CUFE sale del número de la factura.</p>
+              <p className="mt-4 text-[13px] text-niebla">
+                {lectura ? "En esta demo la DIAN está simulada: el CUFE es el que trae el PDF." : "En esta demo la DIAN está simulada: el CUFE sale del número de la factura."}
+              </p>
             </div>
           )}
         </div>

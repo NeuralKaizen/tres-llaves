@@ -2,13 +2,14 @@
 
 import { Search, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { Empty, PageIntro } from "@/components/base/seccion";
 import { usePanel } from "@/components/shell/panel-shell";
 import { dayKey, hora, nbsp, plain } from "@/lib/coordinacion";
 import { HOY } from "@/lib/datos";
 import { dateShort, number } from "@/lib/llaves";
+import { encadenar, verificar } from "@/lib/motor/cadena";
 import { easeSalida } from "@/lib/motion";
 import { button, dot, field, pill } from "@/lib/ui";
 
@@ -18,7 +19,8 @@ const year = (key: string) => key.slice(0, 4);
 
 /**
  * La bitácora completa como una línea de tiempo: la más reciente arriba, agrupada por día. El día se queda fijo a la
- * izquierda mientras bajas por sus líneas. Arriba, el buscador y el filtro por quién.
+ * izquierda mientras bajas por sus líneas. Arriba, el buscador y el filtro por quién. Cada línea lleva una huella
+ * SHA-256 que depende de la anterior: si alguien cambia una línea vieja, la cadena se rompe ahí y se nota.
  */
 export function CoordinacionBitacora() {
   const { view } = usePanel();
@@ -33,11 +35,15 @@ export function CoordinacionBitacora() {
   // Si cambias de emergencia y ese actor no está en esta, el filtro se cae solo.
   const active = who && counts.has(who) ? who : null;
 
+  // La cadena se arma con todas las líneas, de la más antigua a la más reciente, y se vuelve a calcular para comprobarla.
+  const cadena = useMemo(() => encadenar(view.log), [view.log]);
+  const integridad = useMemo(() => verificar(cadena), [cadena]);
+
   const needle = plain(query.trim());
-  const shown = view.log.filter((entry) => (!active || entry.who === active) && (!needle || plain(`${entry.who} ${entry.what}`).includes(needle)));
+  const shown = cadena.filter(({ registro: entry }) => (!active || entry.who === active) && (!needle || plain(`${entry.who} ${entry.what}`).includes(needle)));
   const days: { key: string; entries: typeof shown }[] = [];
   for (const entry of shown) {
-    const key = dayKey(entry.at);
+    const key = dayKey(entry.registro.at);
     const last = days.at(-1);
     if (last?.key === key) last.entries.push(entry);
     else days.push({ key, entries: [entry] });
@@ -112,6 +118,16 @@ export function CoordinacionBitacora() {
               <span className={`size-2.5 rounded-full ${dot.neutral}`} aria-hidden />
               Todo lo demás
             </span>
+            <span className={`basis-full ${integridad.ok ? "text-niebla" : "font-medium text-alerta"}`}>
+              {integridad.ok ? (
+                <>
+                  Cadena íntegra: cada línea lleva una huella que depende de la anterior, y las {number(integridad.n)} cuadran. La última es{" "}
+                  <span className="num font-mono text-[13px] text-tinta">{integridad.ultima.slice(0, 16)}</span>
+                </>
+              ) : (
+                `La cadena se rompe en la línea ${number(integridad.rompe)}: alguien cambió un registro después de escrito`
+              )}
+            </span>
           </span>
         }
         last
@@ -137,8 +153,8 @@ export function CoordinacionBitacora() {
                     </p>
                   </div>
                   <ol className={`relative ml-[7px] border-l border-linea pl-8 ${dayIndex === days.length - 1 ? "pb-2" : "pb-12"}`}>
-                    {day.entries.map((entry, index) => (
-                      <li key={`${entry.at}-${index}`} className="relative grid gap-x-8 gap-y-1 pb-6 last:pb-0 md:grid-cols-[5.5rem_minmax(0,14rem)_minmax(0,1fr)]">
+                    {day.entries.map(({ registro: entry, n, hash }) => (
+                      <li key={n} className="relative grid gap-x-8 gap-y-1 pb-6 last:pb-0 md:grid-cols-[5.5rem_minmax(0,14rem)_minmax(0,1fr)]">
                         <span className="absolute top-1 -left-[calc(2rem+7px)]">
                           <LogDot what={entry.what} />
                         </span>
@@ -146,7 +162,12 @@ export function CoordinacionBitacora() {
                           {hora(entry.at)}
                         </time>
                         <span className="text-[15px] font-semibold text-tinta">{entry.who}</span>
-                        <span className="text-[15.5px] leading-snug text-tinta">{nbsp(entry.what)}</span>
+                        <span className="text-[15.5px] leading-snug text-tinta">
+                          {nbsp(entry.what)}
+                          <span className="num mt-1 block font-mono text-[12px] text-humo" title={`Huella SHA-256 de la línea ${n}: ${hash}`}>
+                            {n} {hash.slice(0, 12)}
+                          </span>
+                        </span>
                       </li>
                     ))}
                   </ol>

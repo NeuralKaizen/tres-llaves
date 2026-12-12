@@ -1,12 +1,14 @@
-// La inscripción de un proveedor: lo que llena, las revisiones simuladas (RUES, DIAN, sanciones y Jev) y el
-// tope que obtiene según la regla del tiempo. Recrea la lógica de la versión anterior sobre el tipo `Provider`
-// actual. RUES, DIAN, Procuraduría, Contraloría y Jev están simulados: el resultado sale de lo que se escribe y
-// de los dígitos del NIT, siempre el mismo para el mismo NIT.
+// La inscripción de un proveedor: lo que llena, sus revisiones y el tope que obtiene.
+// Hay dos caminos. Un NIT real se consulta en vivo en RUES, SECOP, Procuraduría, Contaduría y Contraloría con
+// Croma (`inscribirReal`, con las reglas de src/lib/motor/perfil.ts). Las empresas inventadas de la demo, y
+// cualquier NIT cuando Croma no está disponible, se revisan con datos simulados (`inscribir`): el resultado sale
+// de lo que se escribe y de los dígitos del NIT, siempre el mismo para el mismo NIT.
 
 import { HOY, type Emergencia } from "@/lib/datos";
 import {
   addDays,
   BANDS,
+  capDelTiempo,
   capFor,
   daysBetween,
   dateLong,
@@ -18,6 +20,7 @@ import {
   type ProviderStatus,
   type RubroId,
 } from "@/lib/llaves";
+import { perfilDesdeCroma, type Representante, type Respuestas } from "@/lib/motor/perfil";
 
 /* ---------- Lo que llena la empresa ---------- */
 
@@ -47,25 +50,42 @@ export function formatNit(nit: string): string {
 
 export const sameNit = (a: string, b: string) => digitsOf(a) === digitsOf(b);
 
-/** Lo que falta para poder enviar, en palabras. Vacío si está completo. */
-export function faltantes(borrador: Borrador): Partial<Record<keyof Borrador, string>> {
+const PESOS_DV = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+
+/** El dígito de verificación que la DIAN calcula para un NIT (módulo 11). */
+export function dvNit(nit: string): number {
+  const digits = [...digitsOf(nit)].reverse();
+  const resto = digits.reduce((sum, digit, index) => sum + Number(digit) * PESOS_DV[index], 0) % 11;
+  return resto > 1 ? 11 - resto : resto;
+}
+
+/**
+ * Lo que falta para poder enviar, en palabras. Vacío si está completo. En una consulta en vivo la razón social y
+ * la fecha de constitución las trae el RUES, así que pueden quedar vacías; a cambio se exige que el dígito de
+ * verificación corresponda, para no gastar una consulta en un NIT mal escrito.
+ */
+export function faltantes(borrador: Borrador, vivo = false): Partial<Record<keyof Borrador, string>> {
   const out: Partial<Record<keyof Borrador, string>> = {};
   if (!isValidNit(borrador.nit)) out.nit = "Escribe los 9 dígitos del NIT y el de verificación";
-  if (borrador.name.trim().length < 3) out.name = "Escribe la razón social como aparece en la cámara de comercio";
+  else if (vivo && dvNit(digitsOf(borrador.nit).slice(0, 9)) !== Number(digitsOf(borrador.nit)[9])) out.nit = "El dígito de verificación no corresponde a ese NIT";
+  if (!vivo && borrador.name.trim().length < 3) out.name = "Escribe la razón social como aparece en la cámara de comercio";
   if (borrador.sells.trim().length < 3) out.sells = "Cuenta qué vendes, en pocas palabras";
   if (borrador.rubros.length === 0) out.rubros = "Elige al menos un rubro";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(borrador.founded)) out.founded = "Escribe la fecha de constitución";
-  else if (borrador.founded > HOY) out.founded = "La fecha de constitución no puede ser posterior a hoy";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(borrador.founded)) {
+    if (!vivo) out.founded = "Escribe la fecha de constitución";
+  } else if (borrador.founded > HOY) out.founded = "La fecha de constitución no puede ser posterior a hoy";
   return out;
 }
 
 /* ---------- Dos ejemplos de un clic para la demo ---------- */
 
 export interface EjemploInscripcion {
-  id: "con-anos" | "nueva";
+  id: "con-anos" | "nueva" | "liquidacion" | "trayectoria";
   label: string;
   hint: string;
   borrador: Borrador;
+  /** Una empresa real: se consulta en vivo en las fuentes oficiales. */
+  real?: boolean;
 }
 
 // Empresas inventadas. La segunda se crea una semana antes de hoy: después de cualquier desastre de la demo.
@@ -94,7 +114,25 @@ export const EJEMPLOS_INSCRIPCION: EjemploInscripcion[] = [
       founded: addDays(HOY, -7),
     },
   },
+  // Dos NIT reales, que se consultan en vivo. La razón social y la fecha de constitución las trae el RUES.
+  {
+    id: "liquidacion",
+    label: "Una real en liquidación",
+    hint: "Consulta en vivo: RUES la reporta en liquidación",
+    real: true,
+    borrador: { nit: "900.654.922-7", name: "", sells: "Mercados y víveres", rubros: ["alimentacion"], founded: "" },
+  },
+  {
+    id: "trayectoria",
+    label: "Una real con trayectoria",
+    hint: "Consulta en vivo: una gran superficie con contratos en SECOP",
+    real: true,
+    borrador: { nit: "890.900.608-9", name: "", sells: "Mercados, kits de aseo y agua potable", rubros: ["alimentacion", "aseo", "agua"], founded: "" },
+  },
 ];
+
+/** Las empresas inventadas de la demo se revisan con datos simulados; cualquier otro NIT, en vivo. */
+export const esInventada = (nit: string) => EJEMPLOS_INSCRIPCION.some((ejemplo) => !ejemplo.real && sameNit(ejemplo.borrador.nit, nit));
 
 /* ---------- Revisiones simuladas ---------- */
 
@@ -152,8 +190,10 @@ export interface Resultado {
   rule: string;
   /** Si se creó después del desastre. */
   nueva: boolean;
-  /** Lo que Jev calcula: qué tanto lo que vende tiene que ver con su actividad, de 0 a 100. */
-  jev: number;
+  /** Lo que Jev calcula: qué tanto lo que vende tiene que ver con su actividad, de 0 a 100. Solo en la simulada. */
+  jev?: number;
+  /** El representante legal que se consultó, en una revisión en vivo. */
+  representante?: Representante | null;
 }
 
 /**
@@ -201,9 +241,36 @@ export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY)
     registered: hoy,
     status,
     checks,
+    fuente: "simulado",
   };
   const { cap } = capFor(provider, emergencia.start);
   return { provider, cap, rule: reglaEnPalabras(provider, emergencia), nueva, jev };
+}
+
+/**
+ * La inscripción con lo que respondieron las fuentes oficiales. La razón social y la fecha de constitución del
+ * RUES mandan sobre las escritas a mano. Rojo en cualquier fuente rechaza; amarillo deja en revisión. El tope es
+ * el menor entre la regla del tiempo y lo que su trayectoria en SECOP permite.
+ */
+export function inscribirReal(borrador: Borrador, emergencia: Emergencia, respuestas: Respuestas, repUsado: Representante | null, hoy = HOY): Resultado {
+  const nit = digitsOf(borrador.nit).slice(0, 9);
+  const perfil = perfilDesdeCroma(respuestas, { nit, rubros: borrador.rubros, start: emergencia.start, desastre: desastreDe(emergencia), repUsado });
+  // Sin fecha del RUES ni escrita, se toma el día de hoy: queda como creada después del desastre, lo más prudente.
+  const founded = perfil.founded ?? (/^\d{4}-\d{2}-\d{2}$/.test(borrador.founded) ? borrador.founded : hoy);
+  const provider: Provider = {
+    nit: formatNit(borrador.nit),
+    name: perfil.name || borrador.name.trim() || `NIT ${formatNit(borrador.nit)}`,
+    sells: borrador.sells.trim(),
+    rubros: borrador.rubros,
+    founded,
+    registered: hoy,
+    status: perfil.status,
+    checks: perfil.checks,
+    fuente: "croma",
+    trayectoria: perfil.trayectoria,
+  };
+  const { cap } = capFor(provider, emergencia.start);
+  return { provider, cap, rule: reglaEnPalabras(provider, emergencia), nueva: founded >= emergencia.start, representante: perfil.representante };
 }
 
 /* ---------- La regla del tiempo, en segunda persona ---------- */
@@ -212,6 +279,9 @@ export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY)
 export function reglaEnPalabras(provider: Provider, emergencia: Emergencia): string {
   const { cap } = capFor(provider, emergencia.start);
   if (provider.status === "rechazado") return "No pasaste la validación: no puedes recibir plata de esta emergencia";
+  if (provider.trayectoria && provider.trayectoria.cap < capDelTiempo(provider, emergencia.start).cap) {
+    return `Tu tope lo fija tu trayectoria. ${provider.trayectoria.razon}: tope de ${money(cap)}`;
+  }
   if (provider.founded >= emergencia.start) {
     return `Tu empresa se creó después ${deDesastre(desastreDe(emergencia))}: tope de ${money(NEW_COMPANY_CAP)} y la revisa una persona`;
   }
