@@ -63,7 +63,7 @@ export function LlavesSeccion() {
     {
       name: "Recibido",
       who: "La gira la junta de acción comunal",
-      checks: "Quien recibe confirma con un código de cuatro números que le llega por SMS. Si dice que llegó menos, el pago se frena y lo decide una persona.",
+      checks: "Quien recibe confirma con un código de seis números que le llega por SMS. Si dice que llegó menos, el pago se frena y lo decide una persona.",
       caso: byFolio("TL-TER-0134"),
     },
   ];

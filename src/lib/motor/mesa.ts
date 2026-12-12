@@ -2,7 +2,8 @@
 // quién comparar, que dos ofertas no vengan calcadas, que un solo proveedor no concentre la emergencia y que, si
 // no se escoge la más barata o el precio está en zona amarilla, quede escrito por qué. Funciones puras.
 
-import type { Check } from "@/lib/llaves";
+import { daysBetween, mismoDueno, type Check } from "@/lib/llaves";
+import { HOY } from "@/lib/datos";
 import type { ConvocatoriaVista, OfertaVista, Vista } from "@/lib/vista";
 
 /** Con menos ofertas que estas no hay comparación: se puede asignar, pero dejando la razón. */
@@ -11,6 +12,9 @@ export const MIN_OFERTAS = 3;
 export const UMBRAL_CALCADAS = 0.005;
 /** Un proveedor no debería pasar de esta parte de todo lo asignado en la emergencia. */
 export const CONCENTRACION_MAX = 0.4;
+/** Desde cuántas compras del mismo comprador al mismo proveedor en una semana se avisa de una compra partida. */
+export const FRACCIONAMIENTO_COMPRAS = 3;
+export const FRACCIONAMIENTO_DIAS = 7;
 /** Lo mínimo que debe decir una justificación. */
 export const MIN_JUSTIFICACION = 20;
 
@@ -41,6 +45,17 @@ export function alertasDeMesa(convocatoria: ConvocatoriaVista): Check[] {
       state: "espera",
     });
   }
+  convocatoria.ofertas.forEach((a, index) => {
+    for (const b of convocatoria.ofertas.slice(index + 1)) {
+      if (a.supplier && b.supplier && mismoDueno(a.supplier, b.supplier)) {
+        checks.push({
+          text: `${nombre(a)} y ${nombre(b)} tienen el mismo representante legal: no compiten entre sí y cuentan como una sola oferta`,
+          source: "RUES",
+          state: "espera",
+        });
+      }
+    }
+  });
   for (const [a, b, diff] of calcadas(convocatoria.ofertas)) {
     checks.push({
       text:
@@ -63,6 +78,19 @@ export function concentracion(view: Vista, oferta: OfertaVista): number {
 }
 
 /**
+ * Cuántas asignaciones le hizo este comprador a este proveedor (o a otra empresa de su mismo representante legal)
+ * en los últimos días: partir una compra en varias pequeñas es la forma clásica de pasar por debajo de un control.
+ */
+export function comprasRecientes(view: Vista, buyer: string, oferta: OfertaVista, hoy = view.emergencia.end ?? HOY): number {
+  const grupo = new Set([oferta.provider, ...view.providers.filter((item) => oferta.supplier && mismoDueno(oferta.supplier, item)).map((item) => item.nit)]);
+  return view.asignaciones.filter((asignacion) => {
+    if (asignacion.buyer !== buyer || !grupo.has(asignacion.provider)) return false;
+    const dias = daysBetween(asignacion.date, hoy);
+    return dias >= 0 && dias < FRACCIONAMIENTO_DIAS;
+  }).length;
+}
+
+/**
  * Por qué asignar esta oferta pide una justificación escrita. Vacío si no la pide: es la más barata de las que se
  * pueden asignar, su precio está en verde, hay con qué comparar y no concentra la emergencia.
  */
@@ -71,9 +99,17 @@ export function razonesParaJustificar(view: Vista, convocatoria: ConvocatoriaVis
   const asignables = convocatoria.ofertas.filter((item) => item.state !== "frenada");
   const masBarata = asignables[0];
   if (masBarata && masBarata.id !== oferta.id && masBarata.unitPrice < oferta.unitPrice) razones.push(`No es la más barata: ${nombre(masBarata)} cobra menos`);
-  if (oferta.checks.some((check) => check.state === "espera" && /justificaci/i.test(check.text))) razones.push("Su precio está entre la referencia y el techo");
+  const precio = oferta.checks.find((check) => check.state === "espera" && /justificaci/i.test(check.text));
+  if (precio) razones.push(precio.source === "Sin referencia independiente" ? "No hay una referencia de precio independiente para este producto" : "Su precio está entre la referencia y el techo");
   if (convocatoria.ofertas.length < MIN_OFERTAS) razones.push(`Hay menos de ${MIN_OFERTAS} ofertas para comparar`);
   if (calcadas(convocatoria.ofertas).some(([a, b]) => a.id === oferta.id || b.id === oferta.id)) razones.push("Es casi idéntica a otra oferta");
+  if (convocatoria.ofertas.some((item) => item.id !== oferta.id && item.supplier && oferta.supplier && mismoDueno(item.supplier, oferta.supplier))) {
+    razones.push("Otra oferta de esta convocatoria es de una empresa con su mismo representante legal");
+  }
+  const previas = comprasRecientes(view, convocatoria.buyer, oferta);
+  if (previas + 1 >= FRACCIONAMIENTO_COMPRAS) {
+    razones.push(`Sería la compra número ${previas + 1} de ${convocatoria.buyerName} a este proveedor en ${FRACCIONAMIENTO_DIAS} días: puede ser una compra partida`);
+  }
   const parte = concentracion(view, oferta);
   if (parte > CONCENTRACION_MAX) razones.push(`Con esta compra el proveedor tendría ${pct(parte)} de todo lo asignado en la emergencia`);
   return razones;

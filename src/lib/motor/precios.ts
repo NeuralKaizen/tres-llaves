@@ -122,7 +122,7 @@ export function refConvocatoria(base: PrecioRef[], item: string, depto: string, 
       tolerance: toleranciaEscrito,
       green: toleranciaEscrito,
       origen: "convocatoria",
-      nota: "La base de precios aún no cubre este producto: se usa la mediana de lo pagado en emergencias",
+      nota: "La base de precios aún no cubre este producto: la referencia es el precio que escribió quien compra, y asignar pide justificación",
     };
   }
   return {
@@ -151,6 +151,15 @@ export function revisarPrecio(unitPrice: number, ref: RefConvocatoria, origen: O
     return {
       text: `${pesos(unitPrice)} por unidad: ${pct(diff)} sobre la referencia de ${pesos(ref.price)}. Cabe bajo el techo, pero pide justificación`,
       source,
+      state: "espera",
+    };
+  }
+  // Sin base de precios para este producto, la única referencia es el precio que escribió quien compra: no es
+  // independiente, así que un precio que "cuadra" con ella no pasa en verde. Se puede asignar con razón escrita.
+  if (ref.origen === "convocatoria") {
+    return {
+      text: `${pesos(unitPrice)} por unidad. La base de precios no cubre este producto y la única referencia (${pesos(ref.price)}) la escribió quien compra: pide justificación`,
+      source: "Sin referencia independiente",
       state: "espera",
     };
   }

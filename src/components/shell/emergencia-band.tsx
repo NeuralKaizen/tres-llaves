@@ -94,6 +94,8 @@ export function EmergenciaBand({ id }: { id: string }) {
     ...(emergencia.status === "activa" ? [{ href: `${base}/convocatorias`, label: "Convocatorias" }] : []),
     { href: `${base}/precios`, label: "Precios" },
     { href: `${base}/calificacion`, label: "Calificación" },
+    // La prueba con contratos reales de SECOP: solo el terremoto los tiene cargados.
+    ...(emergencia.id === "terremoto-2026" ? [{ href: `${base}/prueba`, label: "La prueba" }] : []),
   ];
   return (
     <div className="sticky top-[72px] z-30 border-b border-linea bg-papel/90 backdrop-blur-xl">

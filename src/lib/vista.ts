@@ -23,7 +23,10 @@ import type { DemoState } from "@/lib/demo";
 import {
   capFor,
   daysBetween,
+  delMismoDueno,
   isBlocked,
+  parteDe,
+  sobreTope,
   KEYS,
   phaseOf,
   RUBRO_IDS,
@@ -79,6 +82,10 @@ export interface RubroVista {
   paid: number;
   free: number;
   blocked: boolean;
+  /** Lo que le tocaría por su porcentaje del total comprometido, sin el piso de lo ya asignado. */
+  share: number;
+  /** Cuánto de lo ya asignado queda por encima de esa parte: pasa cuando la caja baja o le quitan puntos. */
+  over: number;
 }
 
 export interface NecesidadVista extends Necesidad {
@@ -168,6 +175,8 @@ export interface Totales {
   espera: number;
   /** Pagos que una persona rechazó. */
   rechazado: number;
+  /** Lo asignado que la caja ya no cubre: mayor que cero solo si salió plata después de asignarla. */
+  deficit: number;
 }
 
 export interface Vista {
@@ -175,6 +184,8 @@ export interface Vista {
   /** Días desde el inicio: hasta hoy si está activa, hasta el cierre si está cerrada. */
   day: number;
   pcts: Record<RubroId, number>;
+  /** Todas las empresas inscritas: las de ejemplo y las que se inscribieron en la demo. */
+  providers: Provider[];
   aportes: Aporte[];
   actores: ActorVista[];
   rubros: RubroVista[];
@@ -280,7 +291,9 @@ export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = 
       pagos.filter((pago) => pago.rejected),
       (pago) => pago.entrega.amount,
     ),
+    deficit: 0,
   };
+  totales.deficit = Math.max(totales.asignado - comprometido, 0);
 
   /* Rubros y cupo dinámico */
   const loads = RUBRO_IDS.map((id) => {
@@ -306,6 +319,8 @@ export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = 
     tope: tope[load.id],
     free: Math.max(tope[load.id] - load.assigned, 0),
     blocked: isBlocked(tope[load.id], load.assigned),
+    share: parteDe(comprometido, pcts, load.id),
+    over: sobreTope(comprometido, pcts, load),
   }));
 
   /* Convocatorias */
@@ -333,10 +348,15 @@ export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = 
   });
 
   /* Ofertas, revisadas */
-  const assignedTo = (nit: string) => sum(
-    live.filter((pago) => pago.asignacion.provider === nit),
-    (pago) => pago.entrega.amount,
-  );
+  // Lo asignado a un proveedor incluye lo de las otras empresas de su mismo representante legal: comparten tope.
+  const assignedTo = (nit: string) => {
+    const provider = findProv(nit);
+    const grupo = new Set([nit, ...(provider ? delMismoDueno(provider, providers).map((item) => item.nit) : [])]);
+    return sum(
+      live.filter((pago) => grupo.has(pago.asignacion.provider)),
+      (pago) => pago.entrega.amount,
+    );
+  };
   const ofertas: Oferta[] = [
     ...demo.ofertas.filter((item) => item.emergencia === emergencia.id),
     ...emergencia.ofertas.filter((item) => !demo.ofertas.some((mine) => mine.id === item.id)),
@@ -424,6 +444,7 @@ export function vista(emergencia: Emergencia, demo: DemoState, base: BaseViva = 
     emergencia,
     day,
     pcts,
+    providers,
     aportes,
     actores,
     rubros,
@@ -553,11 +574,14 @@ export function allPagos(demo: DemoState): Pago[] {
 /** El tope de un proveedor en una emergencia y lo que ya tiene asignado ahí. */
 export function providerRoom(provider: Provider, view: Vista) {
   const { cap, rule } = capFor(provider, view.emergencia.start);
+  // Las empresas con el mismo representante legal comparten el tope: lo asignado a cualquiera de ellas lo gasta.
+  const hermanas = delMismoDueno(provider, view.providers);
+  const grupo = new Set([provider.nit, ...hermanas.map((item) => item.nit)]);
   const assigned = sum(
-    view.pagos.filter((pago) => !pago.rejected && pago.asignacion.provider === provider.nit),
+    view.pagos.filter((pago) => !pago.rejected && grupo.has(pago.asignacion.provider)),
     (pago) => pago.entrega.amount,
   );
-  return { cap, rule, assigned, room: Math.max(cap - assigned, 0) };
+  return { cap, rule, assigned, room: Math.max(cap - assigned, 0), hermanas };
 }
 
 /** El siguiente folio libre de una emergencia. */

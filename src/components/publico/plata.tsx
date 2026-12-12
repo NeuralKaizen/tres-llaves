@@ -9,7 +9,7 @@ import { CountUp } from "@/components/motion/reveal";
 import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { EMERGENCIAS, type EmergenciaId } from "@/lib/datos";
 import { useVista } from "@/lib/flujos";
-import { dateLong, money, moneyLong, number, percent } from "@/lib/llaves";
+import { dateLong, money, moneyLong, number, percent , sobreTope } from "@/lib/llaves";
 import { container, pill } from "@/lib/ui";
 
 import { aportesPorActor, confiadoA, simularTopes } from "./derivar";
@@ -115,9 +115,9 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
                   <span key={aporte.id} className="block">
                     <span className="block text-[15.5px] text-white/90">{aporte.backing}</span>
                     <span className="block text-[14px] text-white/55">
-                      Desde el {dateLong(aporte.date)}
-                      {grupo.aportes.length > 1 ? `, ${money(aporte.amount)}` : ""}
-                      {aporte.note ? `. ${aporte.note}` : ""}
+                      {aporte.amount < 0
+                        ? `El ${dateLong(aporte.date)} salieron ${money(-aporte.amount)} de la caja`
+                        : `Desde el ${dateLong(aporte.date)}${grupo.aportes.length > 1 ? `, ${money(aporte.amount)}` : ""}${aporte.note ? `. ${aporte.note}` : ""}`}
                     </span>
                   </span>
                 ))}
@@ -244,6 +244,7 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
           {view.rubros.map((rubro) => {
             const Icon = RUBRO_ICONS[rubro.id];
             const now = ensayo[rubro.id];
+            const over = sobreTope(totales.comprometido + extra, view.pcts, rubro);
             return (
               <li key={rubro.id} className="grid grid-cols-4 gap-x-6 gap-y-4 py-6 lg:grid-cols-[13rem_minmax(0,1fr)_5.5rem_7rem_7rem_7rem] lg:items-center lg:gap-x-8">
                 <span className="col-span-4 flex items-center gap-4 lg:col-span-1">
@@ -252,7 +253,11 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[16.5px] font-semibold text-tinta">{rubro.name}</span>
-                    {now.blocked ? <span className="block text-[13.5px] text-niebla">No admite más asignaciones</span> : null}
+                    {over > 0 ? (
+                      <span className="block text-[13.5px] font-medium text-alerta">{money(over)} por encima de su tope</span>
+                    ) : now.blocked ? (
+                      <span className="block text-[13.5px] text-niebla">No admite más asignaciones</span>
+                    ) : null}
                   </span>
                 </span>
                 <span className="col-span-4 lg:col-span-1">
@@ -285,11 +290,23 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
           })}
         </ul>
         <div className="mt-8 max-w-[46rem] space-y-3 text-[15px] leading-relaxed text-niebla">
-          {bloqueados.map((rubro) => (
-            <p key={rubro.id}>
-              {rubro.name} ya asignó todo su tope. Para comprar más, coordinación tiene que subirle el porcentaje o tiene que entrar más plata a la caja.
+          {bloqueados.map((rubro) =>
+            sobreTope(totales.comprometido + extra, view.pcts, rubro) > 0 ? (
+              <p key={rubro.id}>
+                {rubro.name} tiene asignado más de lo que hoy le toca por su porcentaje, porque salió plata de la caja o le quitaron puntos después de asignar.
+                Lo asignado no se deshace: su tope se fija ahí, no admite más compras y los demás rubros ceden esa diferencia.
+              </p>
+            ) : (
+              <p key={rubro.id}>
+                {rubro.name} ya asignó todo su tope. Para comprar más, coordinación tiene que subirle el porcentaje o tiene que entrar más plata a la caja.
+              </p>
+            ),
+          )}
+          {totales.deficit > 0 && extra === 0 ? (
+            <p className="font-medium text-alerta">
+              La caja tiene {money(totales.deficit)} menos de lo que ya está asignado. Ningún rubro admite compras hasta que entre plata o se rechace un pago.
             </p>
-          ))}
+          ) : null}
           {extra > 0 ? <p>Es un ensayo: no cambia la caja de verdad. Los topes reales cambian cuando alguien compromete un aporte.</p> : null}
           {suggested ? (
             <p>

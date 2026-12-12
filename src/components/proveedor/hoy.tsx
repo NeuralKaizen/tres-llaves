@@ -210,7 +210,7 @@ export function ProveedorHoy() {
 const REVISIONES = [
   { sello: "RUES", title: "Que tu empresa existe y está activa", text: "Tu matrícula y la fecha en que se constituyó. Si nació después del desastre, la revisa una persona." },
   { sello: "DIAN", title: "Que estás al día y sin sanciones", text: "Tu RUT, y que no tengas multas ni fallos en la Procuraduría ni en la Contraloría." },
-  { sello: "Jev", title: "Que lo que vendes tiene que ver con lo que haces", text: "Jev compara lo que dices vender con la actividad de tu RUT y lo dice en un porcentaje." },
+  { sello: "Jev", title: "Que lo que vendes tiene que ver con lo que haces", text: "Jev compara lo que dices vender con la actividad de tu RUT y lo dice en un porcentaje. En esta demo es una comparación de palabras, no un modelo de IA." },
 ];
 
 /** La portada de una empresa que aún no se inscribe: qué se revisa y la regla del tiempo. */

@@ -26,6 +26,7 @@ import {
 } from "@/lib/compras";
 import { dateLong, dateShort, dateTiny, KEYS, money, number, pesos, percent, type KeyId, type KeyState } from "@/lib/llaves";
 import { easeSalida } from "@/lib/motion";
+import { firmanteDe } from "@/lib/cuentas";
 import { aprobarCupo } from "@/lib/flujos";
 import { button, card, chip, dot, lead, sectionTitle, type Tone } from "@/lib/ui";
 import type { ConvocatoriaVista, NecesidadVista, Pago } from "@/lib/vista";
@@ -267,9 +268,12 @@ export function FirmaCupo({ pago, signed, onSigned }: { pago: Pago; signed: bool
   const readOnly = emergencia.status === "cerrada";
   const [datos, recibido] = otrasLlaves(pago);
   const paid = pago.phase === "pagada";
-  const can = cupo.state === "girada" && !readOnly && !signed;
+  // Firma el ordenador del gasto, nunca la cuenta que eligió la oferta.
+  const propia = Boolean(pago.asignacion.assignedBy) && pago.asignacion.assignedBy === account.name;
+  const firmante = firmanteDe(pago.asignacion.buyer);
+  const can = cupo.state === "girada" && !readOnly && !signed && Boolean(account.firma) && !propia;
   const notes: Record<KeyId, string> = {
-    cupo: signed ? `Firmaste hoy. ${cupo.text.split(":")[0]}` : "Falta tu firma",
+    cupo: signed ? `Firmaste hoy. ${cupo.text.split(":")[0]}` : account.firma ? "Falta tu firma" : "Falta la firma del ordenador del gasto",
     datos: datos.text,
     recibido: recibido.text,
   };
@@ -326,13 +330,16 @@ export function FirmaCupo({ pago, signed, onSigned }: { pago: Pago; signed: bool
               Ver el pago
               <ArrowUpRight className="size-4" aria-hidden />
             </Link>
+          ) : !account.firma || propia ? (
+            <p className="max-w-[22rem] text-[14px] leading-snug text-niebla">
+              Quien asigna no aprueba. Este cupo lo firma otra cuenta, {firmante ? firmante.name : "el ordenador del gasto"}: entra con ella para firmarlo.
+            </p>
           ) : (
             <button
               type="button"
               disabled={!can}
               onClick={() => {
-                aprobarCupo(pago, account.name);
-                onSigned(pago.entrega.id);
+                if (aprobarCupo(pago, account.name)) onSigned(pago.entrega.id);
               }}
               className={button({ variant: "go", size: "lg" })}
             >
@@ -368,7 +375,7 @@ export function useFirmados() {
 
 /* ---------- El código de la junta ---------- */
 
-/** El código de 4 dígitos que se le dio a la junta. Solo se muestra en el panel de quien compra. */
+/** El código que se le dio a la junta (seis números; cuatro en los datos de ejemplo). Solo se muestra en el panel de quien compra. */
 export function CodigoJunta({ code, className = "" }: { code: string; className?: string }) {
   return (
     <span className={`inline-flex flex-col ${className}`}>
@@ -406,6 +413,7 @@ export function JuntaFila({ pago }: { pago: Pago }) {
 
 /** Un pago tuyo: como en la página pública, más el código que le diste a la junta si todavía no confirma. */
 export function MiPagoFila({ pago }: { pago: Pago }) {
+  const { account } = usePanel();
   const date = pagoDate(pago);
   const showCode = pago.entrega.code && pago.keys.recibido.state === "espera" && !pago.rejected;
   return (
@@ -437,7 +445,7 @@ export function MiPagoFila({ pago }: { pago: Pago }) {
           <KeyDots keys={pago.keys} />
         </span>
         <span className="hidden items-center justify-end gap-2 md:flex">
-          {esperaFirma(pago) ? <span className={chip("espera")}>Tu firma</span> : <PhaseChip phase={pago.phase} rejected={pago.rejected} />}
+          {esperaFirma(pago) ? <span className={chip("espera")}>{account.firma ? "Tu firma" : "Espera la firma"}</span> : <PhaseChip phase={pago.phase} rejected={pago.rejected} />}
           <ArrowUpRight className="size-4 text-humo transition-colors group-hover:text-tinta" aria-hidden />
         </span>
       </Link>

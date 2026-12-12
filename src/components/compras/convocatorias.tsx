@@ -25,6 +25,7 @@ import { isEmergenciaId } from "@/lib/datos";
 import { setEmergencia } from "@/lib/demo";
 import { asignarOferta, useSession } from "@/lib/flujos";
 import { dateShort, KEYS, money, number, percent, pesos, type Check } from "@/lib/llaves";
+import { firmanteDe } from "@/lib/cuentas";
 import { alertasDeMesa, MIN_JUSTIFICACION, razonesParaJustificar } from "@/lib/motor/mesa";
 import { FUENTE_BASE } from "@/lib/motor/precios";
 import { easeSalida } from "@/lib/motion";
@@ -142,7 +143,8 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
   const rubro = rubroOf(view, convocatoria.rubro);
   const mine = convocatoria.buyer === actor;
   const closed = emergencia.status === "cerrada";
-  const canAct = mine && !closed && convocatoria.status === "abierta";
+  // El ordenador del gasto firma, no asigna: las dos cosas nunca las hace la misma cuenta.
+  const canAct = mine && !closed && convocatoria.status === "abierta" && !account.firma;
   const best = mejorOferta(convocatoria);
   const missingCupo = convocatoria.status === "abierta" ? faltaCupo(view, convocatoria) : 0;
   const asignacion = view.asignaciones.find((item) => item.convocatoria === convocatoria.id);
@@ -230,7 +232,7 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
           tone="noche"
           id="asignada"
           title={`Asignada a ${winner}`}
-          lead={`Se aprobó el ${dateShort(asignacion.date)} a ${pesos(asignacion.unitPrice)} por unidad. Cada entrega tiene su folio común y su código para la junta de ${municipio}.`}
+          lead={`Se asignó el ${dateShort(asignacion.date)} a ${pesos(asignacion.unitPrice)} por unidad. Cada entrega tiene su folio común y su código para la junta de ${municipio}.`}
           action={
             <Link href={`/emergencias/${emergencia.id}/pagos`} className={button({ variant: "outlineLight", size: "sm" })}>
               Ver los pagos en la página pública
@@ -241,7 +243,8 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
           {just ? (
             <div className="mb-10">
               <Hecho dark title={`Asignaste la convocatoria a ${just}`}>
-                Se {pagos.length === 1 ? "creó 1 pago" : `crearon ${pagos.length} pagos`} y la llave de Cupo giró con tu firma. Faltan la factura del proveedor y el recibido de la junta.
+                Se {pagos.length === 1 ? "creó 1 pago" : `crearon ${pagos.length} pagos`} y la llave de Cupo espera la firma de otra cuenta, {firmanteDe(convocatoria.buyer)?.name ?? "el ordenador del gasto"}: quien asigna no aprueba. También faltan la
+                factura del proveedor y el recibido de la junta.
               </Hecho>
             </div>
           ) : null}
@@ -260,7 +263,7 @@ function Detalle({ convocatoria, publicada }: { convocatoria: ConvocatoriaVista;
                 <ol className="flex gap-4" aria-label={KEYS.map((key) => `${key.name}: ${pago.keys[key.id].state}`).join(", ")}>
                   {KEYS.map((key) => (
                     <li key={key.id} className="flex flex-col items-center gap-1.5">
-                      <LlaveSlot state={pago.keys[key.id].state} size="md" dark from={just && key.id === "cupo" ? "espera" : undefined} />
+                      <LlaveSlot state={pago.keys[key.id].state} size="md" dark />
                       <span className="text-[12px] text-white/55">{key.name}</span>
                     </li>
                   ))}

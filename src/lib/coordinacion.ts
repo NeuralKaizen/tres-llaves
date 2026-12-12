@@ -2,7 +2,7 @@
 // reparto o entra un aporte, y qué hace falta para que una convocatoria quepa en su rubro.
 // Funciones puras sobre la vista: no escriben nada; los cambios pasan por flujos.ts y demo.ts.
 
-import { BANDS, isBlocked, KEYS, money, RUBRO_IDS, RUBRO_NAMES, topes, type KeyId, type RubroId } from "@/lib/llaves";
+import { BANDS, isBlocked, KEYS, money, RUBRO_IDS, RUBRO_NAMES, sobreTope, topes, type KeyId, type RubroId } from "@/lib/llaves";
 import type { ConvocatoriaVista, NecesidadVista, Pago, Vista } from "@/lib/vista";
 
 export type Pcts = Record<RubroId, number>;
@@ -79,24 +79,26 @@ export interface RubroSim {
   name: string;
   assigned: number;
   pct: number;
-  before: { pct: number; tope: number; free: number; blocked: boolean };
-  after: { pct: number; tope: number; free: number; blocked: boolean };
+  before: { pct: number; tope: number; free: number; blocked: boolean; over: number };
+  after: { pct: number; tope: number; free: number; blocked: boolean; over: number };
 }
 
 /** Los topes de cada rubro hoy y con otro reparto y/o plata nueva en la caja. */
 export function simular(view: Vista, { pcts = view.pcts, extra = 0 }: { pcts?: Pcts; extra?: number } = {}): RubroSim[] {
-  const tope = topes(view.totales.comprometido + extra, pcts, view.rubros);
+  const total = view.totales.comprometido + extra;
+  const tope = topes(total, pcts, view.rubros);
   return view.rubros.map((rubro) => ({
     id: rubro.id,
     name: rubro.name,
     assigned: rubro.assigned,
     pct: pcts[rubro.id],
-    before: { pct: rubro.pct, tope: rubro.tope, free: rubro.free, blocked: rubro.blocked },
+    before: { pct: rubro.pct, tope: rubro.tope, free: rubro.free, blocked: rubro.blocked, over: rubro.over },
     after: {
       pct: pcts[rubro.id],
       tope: tope[rubro.id],
       free: Math.max(tope[rubro.id] - rubro.assigned, 0),
       blocked: isBlocked(tope[rubro.id], rubro.assigned),
+      over: sobreTope(total, pcts, rubro),
     },
   }));
 }
