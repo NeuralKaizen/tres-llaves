@@ -11,6 +11,7 @@ import { HOY, type Asignacion, type EmergenciaId, type Invoice } from "@/lib/dat
 import { readDemo, update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
 import { decidirGiro, girarSiListo } from "@/lib/giros/flujo";
 import { KEYS, money, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
+import { razonesParaJustificar } from "@/lib/motor/mesa";
 import { usePrecios } from "@/lib/motor/precios-vivos";
 import { worst } from "@/lib/revisiones";
 import { allPagos, findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
@@ -60,12 +61,14 @@ const ok = (text: string, source?: string): Check => ({ text, source, state: "gi
  * Aprueba el cupo de una entrega que esperaba la firma del ordenador del gasto. Quien eligió la oferta no puede
  * firmarla: devuelve `false` y deja anotado el intento.
  */
-export function aprobarCupo(pago: Pago, who: string): boolean {
-  if (pago.asignacion.assignedBy && pago.asignacion.assignedBy === who) {
-    update((current) => ({
-      ...current,
-      log: [{ emergencia: pago.emergencia, at: nowIso(), who, what: `Intentó firmar el cupo del pago ${pago.entrega.folio}, que ella misma asignó. No se permitió` }, ...current.log],
-    }));
+export function aprobarCupo(pago: Pago, account: { name: string; firma?: boolean }): boolean {
+  const who = account.name;
+  const propia = Boolean(pago.asignacion.assignedBy) && pago.asignacion.assignedBy === who;
+  if (propia || !account.firma) {
+    const what = propia
+      ? `Intentó firmar el cupo del pago ${pago.entrega.folio}, que esa misma cuenta asignó. No se permitió: quien asigna no aprueba`
+      : `Intentó firmar el cupo del pago ${pago.entrega.folio} sin ser el ordenador del gasto. No se permitió`;
+    update((current) => ({ ...current, log: [{ emergencia: pago.emergencia, at: nowIso(), who, what }, ...current.log] }));
     return false;
   }
   update((current) =>
@@ -75,7 +78,12 @@ export function aprobarCupo(pago: Pago, who: string): boolean {
       {
         cupo: {
           state: "girada",
-          checks: [ok(`Había cupo en ${rubroName(pago.asignacion.rubro).toLowerCase()}`, "Cupo dinámico"), ok(`${who} aprobó la asignación hoy`, "Firma del ordenador del gasto")],
+          checks: [
+            ok(`Había cupo en ${rubroName(pago.asignacion.rubro).toLowerCase()}`, "Cupo dinámico"),
+            // Quién eligió la oferta y con qué justificación sigue a la vista después de la firma.
+            ...pago.keys.cupo.checks.filter((check) => check.source === "Comparación de ofertas"),
+            ok(`${who} aprobó la asignación hoy`, "Firma del ordenador del gasto"),
+          ],
         },
       },
       {},
@@ -117,6 +125,7 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
     unitPrice: oferta.unitPrice,
     date: HOY,
     assignedBy: who,
+    ...(motivo ? { justificacion: { razones: razonesParaJustificar(view, convocatoria, oferta), motivo } } : {}),
     entregas: Array.from({ length: parts }, (_, index) => {
       // `usados` se va llenando: dos entregas de la misma asignación nunca comparten código.
       const qty = index === parts - 1 ? oferta.qty - Math.floor(oferta.qty / parts) * (parts - 1) : Math.floor(oferta.qty / parts);

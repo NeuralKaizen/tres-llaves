@@ -3,6 +3,7 @@
 import { PageIntro } from "@/components/base/seccion";
 import { PagoFila } from "@/components/emergencia/pago-fila";
 import { usePanel } from "@/components/shell/panel-shell";
+import { ACCOUNTS } from "@/lib/cuentas";
 import {
   bolsaDe,
   esperaDecision,
@@ -21,8 +22,95 @@ import { Capitulo, ConvocatoriaFila, Firmas, JuntaFila, LinkButton, NecesidadCom
 /** "a, b y c". */
 const joinY = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`);
 
-/** Hoy: lo que necesita a quien compra, primero lo que solo él puede hacer. */
+/**
+ * La bandeja del ordenador del gasto: lo que espera su firma, con lo que tiene que mirar antes de firmar, y las
+ * alertas de las compras de su entidad. No publica, no compara y no asigna.
+ */
+function BandejaFirmas() {
+  const { account, view, emergencia } = usePanel();
+  const actor = account.actor ?? "";
+  const closed = emergencia.status === "cerrada";
+  const bolsa = bolsaDe(view, actor);
+  const pagos = misPagos(view, actor);
+  const firma = pagos.filter(esperaFirma);
+  const frenados = pagos.filter(esperaDecision);
+  const junta = pagos.filter(esperaJunta);
+  const justificados = firma.filter((pago) => pago.asignacion.justificacion);
+  const [signed, onSigned] = useFirmados();
+  const compras = ACCOUNTS.find((item) => item.actor === actor && !item.firma);
+  const monto = firma.reduce((sum, pago) => sum + pago.entrega.amount, 0);
+
+  const lead = closed
+    ? `Esta emergencia cerró. Se asignaron ${money(bolsa.assigned)} y se giraron ${money(bolsa.paid)}.`
+    : firma.length
+      ? `${plural(firma.length, "pago espera", "pagos esperan")} tu firma y ${firma.length === 1 ? "vale" : "suman"} ${money(monto)}.${justificados.length ? ` ${plural(justificados.length, "se asignó", "se asignaron")} con justificación: léela antes de firmar.` : ""}`
+      : `No hay nada por firmar. Cuando ${compras?.name ?? "la cuenta de compras"} asigne una oferta, el pago aparece aquí.`;
+
+  return (
+    <>
+      <PageIntro title={closed ? "Así quedó lo que firmaste" : "Lo que espera tu firma"} lead={lead} aside={<SaldoAside bolsa={bolsa} />} />
+      <SaldoBar bolsa={bolsa} wide className="pb-14 lg:pb-16" />
+
+      {closed ? <SoloLectura /> : null}
+
+      {firma.length > 0 || signed.length > 0 ? (
+        <Capitulo
+          tone="noche"
+          id="firma"
+          title={firma.length > 0 ? "Falta tu firma" : "Firmaste"}
+          lead={`Eres quien ordena el gasto. Las ofertas las eligió ${compras?.name ?? "la cuenta de compras"}; sin tu firma no gira la llave de Cupo y el pago no sale.`}
+        >
+          <Firmas pagos={firma} signed={signed} onSigned={onSigned} />
+        </Capitulo>
+      ) : null}
+
+      {frenados.length > 0 ? (
+        <Capitulo
+          id="frenados"
+          title="Alertas en las compras de tu entidad"
+          lead="Una regla detuvo estos pagos y los decide coordinación. La plata sigue en la caja."
+          action={<LinkButton href="/compras/pagos?estado=frenada">Ver los frenados</LinkButton>}
+        >
+          <ul className={rows}>
+            {frenados.map((pago) => (
+              <PagoFila key={pago.entrega.id} pago={pago} />
+            ))}
+          </ul>
+        </Capitulo>
+      ) : null}
+
+      <Capitulo
+        tone="white"
+        id="resto"
+        title="Lo que ya firmaste"
+        lead={
+          junta.length
+            ? `${plural(junta.length, "entrega ya tiene", "entregas ya tienen")} cupo y factura, y ${junta.length === 1 ? "espera" : "esperan"} el recibido de la comunidad.`
+            : "Cada pago con su folio común, en qué va y sus tres llaves."
+        }
+      >
+        <div className="flex flex-wrap gap-3">
+          <LinkButton href="/compras/pagos" variant="primary">
+            Ver los {pagos.length} pagos
+          </LinkButton>
+          <LinkButton href="/compras/aporte">Ver en qué se fue el aporte</LinkButton>
+        </div>
+        <p className="mt-6 max-w-[40rem] text-[14px] leading-relaxed text-niebla">
+          Esta cuenta no publica convocatorias, no compara ofertas y no asigna: eso lo hace {compras?.name ?? "la cuenta de compras"}. Quien asigna y quien aprueba son siempre dos cuentas
+          distintas.
+        </p>
+      </Capitulo>
+    </>
+  );
+}
+
+/** Hoy: lo que necesita a quien compra, primero lo que solo él puede hacer. El ordenador del gasto ve su bandeja de firmas. */
 export function ComprasHoy() {
+  const { account } = usePanel();
+  return account.firma ? <BandejaFirmas /> : <HoyDeCompras />;
+}
+
+function HoyDeCompras() {
   const { account, view, emergencia } = usePanel();
   const actor = account.actor ?? "";
   const closed = emergencia.status === "cerrada";
@@ -39,7 +127,7 @@ export function ComprasHoy() {
   const [signed, onSigned] = useFirmados();
 
   const tasks = [
-    firma.length ? plural(firma.length, "pago espera tu firma", "pagos esperan tu firma") : "",
+    firma.length ? plural(firma.length, "pago espera la firma del ordenador del gasto", "pagos esperan la firma del ordenador del gasto") : "",
     conOfertas.length ? `${plural(conOfertas.length, "convocatoria tiene", "convocatorias tienen")} ofertas por revisar` : "",
     junta.length ? plural(junta.length, "entrega espera a la junta", "entregas esperan a la junta") : "",
   ].filter(Boolean);
@@ -61,8 +149,8 @@ export function ComprasHoy() {
         <Capitulo
           tone="noche"
           id="firma"
-          title={firma.length > 0 ? "Falta tu firma" : "Firmaste"}
-          lead="Eres quien ordena el gasto: sin tu firma no gira la llave de Cupo y el pago no sale."
+          title={firma.length > 0 ? "Esperan la firma del ordenador del gasto" : "Firmados"}
+          lead="Quien asigna no aprueba: el cupo lo firma otra cuenta de tu entidad. Sin esa firma no gira la llave de Cupo y el pago no sale."
         >
           <Firmas pagos={firma} signed={signed} onSigned={onSigned} />
         </Capitulo>

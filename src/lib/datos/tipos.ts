@@ -124,6 +124,8 @@ export interface Asignacion {
   date: string;
   /** Quién eligió la oferta. No puede ser quien firme el cupo. Solo en las asignaciones hechas en la demo. */
   assignedBy?: string;
+  /** Si la oferta se asignó con justificación: las razones por las que la pidió la mesa y lo que escribió quien asignó. */
+  justificacion?: { razones: string[]; motivo: string };
   entregas: Entrega[];
 }
 

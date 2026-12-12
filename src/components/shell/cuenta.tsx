@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Menu, MenuItem } from "@/components/base/menu";
-import { ROLES } from "@/lib/cuentas";
+import { PERFILES, perfilDe } from "@/lib/cuentas";
 import { signOut } from "@/lib/demo";
 import { useSession } from "@/lib/flujos";
 import { button } from "@/lib/ui";
@@ -34,7 +34,7 @@ export function Cuenta({ dark = false }: { dark?: boolean }) {
       </Link>
     );
   }
-  const role = ROLES[account.role];
+  const role = PERFILES[perfilDe(account)];
   return (
     <Menu
       align="right"

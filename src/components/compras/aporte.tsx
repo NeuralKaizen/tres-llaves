@@ -202,7 +202,7 @@ export function MiAporte() {
         id="queda"
         title="Lo que te queda"
         lead={closed ? "La emergencia cerró: lo que quedó sin asignar no se gastó." : "Tu saldo para comprar lo que todavía falta en el territorio."}
-        action={closed ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
+        action={closed || account.firma ? undefined : <LinkButton href="/compras/comprar" variant="primary">Publicar una convocatoria</LinkButton>}
       >
         <Cifra size="xl" label={closed ? "Quedó sin asignar" : "Tu saldo"} value={bolsa.balance} note={`De ${money(bolsa.manages)} que manejas`} />
         <SaldoBar bolsa={bolsa} wide className="mt-10" />

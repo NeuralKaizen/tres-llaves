@@ -67,14 +67,14 @@ function Inner({ account, nit, emergenciaId, tabs, children }: { account: Accoun
  * El marco de los paneles con cuenta: barra oscura (así se nota que entraste), la emergencia que estás viendo,
  * las secciones del panel y tu cuenta. Si nadie entró, o entró con otro papel, invita a entrar.
  */
-export function PanelShell({ role, tabs, children }: { role: Role; tabs: TabItem[]; children: ReactNode }) {
+export function PanelShell({ role, tabs, tabsFirma, children }: { role: Role; tabs: TabItem[]; /** Las secciones del ordenador del gasto, que no publica ni asigna. */ tabsFirma?: TabItem[]; children: ReactNode }) {
   const hydrated = useHydrated();
   const { account, nit, demo } = useSession();
 
   if (!hydrated) return <div className="min-h-svh bg-papel" />;
 
   if (!account || account.role !== role) {
-    const examples = ACCOUNTS.filter((item) => item.role === role);
+    const examples = ACCOUNTS.filter((item) => item.role === role && !item.firma);
     return (
       <div className="min-h-svh bg-papel">
         <header className="bg-noche text-white">
@@ -111,7 +111,7 @@ export function PanelShell({ role, tabs, children }: { role: Role; tabs: TabItem
 
   return (
     <div className="min-h-svh bg-papel">
-      <Inner account={account} nit={nit} emergenciaId={emergenciaId} tabs={tabs}>
+      <Inner account={account} nit={nit} emergenciaId={emergenciaId} tabs={account.firma && tabsFirma ? tabsFirma : tabs}>
         {children}
       </Inner>
     </div>
