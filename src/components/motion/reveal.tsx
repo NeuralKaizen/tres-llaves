@@ -20,12 +20,14 @@ const word: Variants = {
  * `when="mount"` anima al cargar (héroes); `when="view"` cuando el titular entra en pantalla.
  */
 export function WordReveal({
+  id,
   text,
   as: Tag = "h2",
   className,
   delay = 0,
   when = "view",
 }: {
+  id?: string;
   text: string;
   as?: "h1" | "h2" | "h3" | "p";
   className?: string;
@@ -33,11 +35,16 @@ export function WordReveal({
   when?: "mount" | "view";
 }) {
   const reduce = useReducedMotion();
-  if (reduce) return <Tag className={className}>{text}</Tag>;
+  if (reduce)
+    return (
+      <Tag id={id} className={className}>
+        {text}
+      </Tag>
+    );
   const trigger = when === "mount" ? { animate: "show" } : { whileInView: "show", viewport: { once: true, margin: "0px 0px -12% 0px" } };
   const MotionTag = motion[Tag];
   return (
-    <MotionTag className={className} aria-label={text} variants={line} custom={delay} initial="hidden" {...trigger}>
+    <MotionTag id={id} className={className} aria-label={text} variants={line} custom={delay} initial="hidden" {...trigger}>
       {text.split(" ").map((piece, index) => (
         <Fragment key={index}>
           <span aria-hidden className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
@@ -122,9 +129,13 @@ export function CountUp({
     return () => controls.stop();
   }, [seen, value, from, duration, reduce]);
 
+  // El número que se mueve es solo visual; lectores de pantalla y el texto de la página ven el valor final
   return (
-    <span ref={ref} className={className}>
-      {format(from)}
+    <span className={className}>
+      <span ref={ref} aria-hidden>
+        {format(from)}
+      </span>
+      <span className="sr-only">{format(value)}</span>
     </span>
   );
 }

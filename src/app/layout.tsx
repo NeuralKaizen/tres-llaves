@@ -11,7 +11,7 @@ const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Tres Llaves", template: "%s | Tres Llaves" },
   description:
-    "Ningún peso de la emergencia se gira sin sus tres llaves: cupo en el rubro, proveedor y factura validados, y el recibido de quien recibe.",
+    "El gasto de cada emergencia, de la necesidad a la entrega, a la vista de todos. Ningún pago sale sin sus tres llaves: cupo, datos y recibido.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

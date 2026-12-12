@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
+/*
+ * Tres Llaves: base neutra y color solo con significado.
+ * - papel, blanco, piedra, línea, humo, niebla y tinta: todo lo que no dice un estado.
+ * - bosque: la marca y lo que ya giró.
+ * - maíz: lo que espera. Solo eso.
+ * - alerta: lo que una regla frenó.
+ * Las fotos ponen el color del mundo real.
+ */
 @theme {
+  --color-papel: #f4f4f1;
+  --color-piedra: #ebeae5;
+  --color-linea: #e2e2dd;
+  --color-humo: #a7aba8;
+  --color-niebla: #676f6c;
+  --color-tinta: #17211f;
+  --color-noche: #0f1513;
+
   --color-bosque-950: #062724;
   --color-bosque-900: #0a3833;
   --color-bosque-800: #0e4a44;
@@ -15,11 +31,8 @@
   --color-maiz-50: #fdf7ea;
   --color-maiz-800: #7a520b;
 
-  --color-papel: #f3f5f4;
-  --color-tinta: #102d29;
-  --color-niebla: #5d706c;
-  --color-linea: #dde4e2;
   --color-alerta: #c4473a;
+  --color-alerta-100: #f6dcd8;
   --color-alerta-50: #fbeeec;
 
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
@@ -33,7 +46,7 @@
 
 :root {
   color-scheme: light;
-  scroll-padding-top: 6rem;
+  scroll-padding-top: 9rem;
 }
 
 @layer base {
@@ -52,11 +65,11 @@
     text-wrap: pretty;
   }
   ::selection {
-    background: var(--color-maiz-400);
-    color: var(--color-bosque-950);
+    background: var(--color-bosque-200);
+    color: var(--color-tinta);
   }
   :focus-visible {
-    outline: 2px solid var(--color-maiz-400);
+    outline: 2px solid var(--color-bosque-600);
     outline-offset: 3px;
   }
 }
@@ -67,22 +80,9 @@
 
 /* Recibo con borde de papel cortado */
 @utility recibo-borde {
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 51% repeat-x,
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 51% repeat-x,
     linear-gradient(#000 0 0) top / 100% 50% no-repeat;
-}
-
-@keyframes aparece {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@utility animate-aparece {
-  animation: aparece 0.5s var(--ease-salida) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,6 +92,12 @@
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* Las franjas a todo el ancho miden 100vw; con barras de desplazamiento clásicas eso desborda unos píxeles.
+   clip no crea un contenedor de scroll, así que sticky sigue funcionando. */
+html {
+  overflow-x: clip;
 }
 
 /* Lenis: scroll suave sin pelear con el scroll nativo */
@@ -106,27 +112,27 @@ html.lenis body {
   overscroll-behavior: contain;
 }
 
-/* La foto del inicio respira despacio mientras nadie la mueve */
+/* Una foto de portada que respira despacio */
 @keyframes ken-burns {
   from {
-    transform: scale(1.04) translate3d(0, 0, 0);
+    transform: scale(1.03) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
   }
 }
 @utility animate-ken-burns {
-  animation: ken-burns 22s ease-in-out infinite alternate;
+  animation: ken-burns 24s ease-in-out infinite alternate;
 }
 
-/* Algo que espera: un anillo que late suave alrededor */
+/* Algo que espera: un anillo maíz que late suave alrededor del punto */
 @keyframes espera {
   0%,
   100% {
     box-shadow: 0 0 0 0 rgb(242 181 68 / 0.55);
   }
   60% {
-    box-shadow: 0 0 0 10px rgb(242 181 68 / 0);
+    box-shadow: 0 0 0 8px rgb(242 181 68 / 0);
   }
 }
 @utility animate-espera {

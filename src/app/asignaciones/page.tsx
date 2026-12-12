@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { Asignaciones } from "@/components/asignaciones/asignaciones";
-import { PageShell } from "@/components/page";
-
-export const metadata: Metadata = { title: "Asignaciones" };
-
-export default function AsignacionesPage() {
-  return (
-    <PageShell>
-      <Asignaciones />
-    </PageShell>
-  );
+// Ruta de la versión anterior: lleva a su lugar en la nueva estructura.
+export default function Page() {
+  redirect("/compras");
 }

@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { PageShell } from "@/components/page";
-import { Tablero } from "@/components/tablero/tablero";
-
-export const metadata: Metadata = { title: "Tablero" };
-
-export default function TableroPage() {
-  return (
-    <PageShell>
-      <Tablero />
-    </PageShell>
-  );
+// Ruta de la versión anterior: lleva a su lugar en la nueva estructura.
+export default function Page() {
+  redirect("/emergencias/terremoto-2026");
 }

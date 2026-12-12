@@ -10,16 +10,32 @@ Repositorio del equipo Tres Llaves para el GovTech Hackathon 2026, reto de Recon
 
 Si una regla frena una llave, el pago se queda en la caja y lo decide una persona. Todo cambio de topes, asignaciones y decisiones queda en una bitácora.
 
-## Páginas
+## Para quién es
+
+La plataforma sigue varias emergencias a la vez: en la demo, el terremoto del 10 de agosto y las inundaciones en La Mojana están activas, y las inundaciones del Atrato están cerradas y calificadas.
+
+**Cualquier persona, sin cuenta**
 
 | Ruta | Qué hace |
 |---|---|
-| `/` | Qué es Tres Llaves, con una entrega en vivo |
-| `/tablero` | Total comprometido, cupo dinámico, porcentajes por rubro, cuadre, actores y bitácora |
-| `/asignaciones` | Pagos con sus tres llaves, decisiones de una persona y nueva asignación que respeta el cupo |
-| `/proveedores` | Inscripción y validación de proveedores |
-| `/facturas` | Carga de factura con su recibido y alertas: repetida, sobrecosto, proveedor atípico |
-| `/recibidos` | A dónde fue la plata de cada municipio y confirmación de entregas, sin datos personales |
+| `/` | Qué es Tres Llaves, el viaje de un peso con un pago real de la demo y las emergencias en curso |
+| `/emergencias` | Todas las emergencias, activas y cerradas |
+| `/emergencias/{id}` | Resumen: a dónde va cada peso, qué se frenó, qué falta y los últimos pagos |
+| `/emergencias/{id}/plata` | Quién aportó, quién ejecuta y los topes por rubro (cupo dinámico) |
+| `/emergencias/{id}/territorio` | Lo que pidió cada municipio y qué falta cubrir |
+| `/emergencias/{id}/pagos` | Todos los pagos; cada folio muestra su viaje completo y sus tres llaves |
+| `/emergencias/{id}/convocatorias` | Las compras abiertas, con sus ofertas y alertas |
+| `/emergencias/{id}/calificacion` | La nota de la emergencia y el reparto con el que arranca la siguiente |
+| `/aportar` | Una donación a una necesidad concreta, con código para seguirla |
+| `/confirmar` | La junta de acción comunal confirma lo que llegó con su código |
+
+**Con cuenta** (en `/entrar`; en la demo no hay contraseña)
+
+| Panel | Qué hace |
+|---|---|
+| `/coordinacion` | Decide los pagos frenados, reparte los porcentajes por rubro, registra aportes y lleva la bitácora |
+| `/compras` | Quien compra (Fondo, gobernación, fundación, cooperación): publica convocatorias, compara ofertas, asigna y firma el cupo |
+| `/proveedor` | Se inscribe (su tope depende de cuándo lo hace), se postula, sube facturas y ve cuándo le pagan |
 
 ## Ponlo a correr
 
@@ -34,7 +50,7 @@ Para traer contratos reales de SECOP a ClickHouse (historial de proveedores y pr
 
 ## Base
 
-Parte de la plantilla abierta [croma-labs/croma-clickhouse](https://github.com/croma-labs/croma-clickhouse) (licencia MIT), compartida por la organización del hackathon. Fotos de dominio público: A1C James Salellas (U.S. Air Force) y Cpl. Lydia Gordon (U.S. Marine Corps).
+Parte de la plantilla abierta [croma-labs/croma-clickhouse](https://github.com/croma-labs/croma-clickhouse) (licencia MIT), compartida por la organización del hackathon. Las fotos son reales, de Wikimedia Commons con licencia libre; sus autores están en `/creditos` y en `public/fotos/CREDITOS.md`.
 
 ## Equipo
 
