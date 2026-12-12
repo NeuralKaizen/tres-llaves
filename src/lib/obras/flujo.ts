@@ -1,0 +1,141 @@
+"use client";
+
+// Los pasos de la bitácora de obra, en su orden: el contratista reporta, la interventoría confirma (o dice que no
+// coincide) y aprueba el acta parcial de cada hito, el contratista presenta la factura con el acta y, si es igual,
+// sale el pago. La comunidad puede decir que algo no cuadra. Cada paso queda en la bitácora de la emergencia.
+
+import { useMemo } from "react";
+
+import { HOY } from "@/lib/datos";
+import { nowIso, readDemo, update, useDemo } from "@/lib/demo";
+import { dateShort, money, pesos } from "@/lib/llaves";
+
+import { igualAlActa, vistaObra, type HitoVista, type ObraVista } from "./calculo";
+import { OBRAS } from "./datos";
+import type { Acta, FacturaObra, Obra, Reporte, Revision } from "./tipos";
+
+/** La obra con todo calculado, al día con lo que se hizo en la demo. */
+export function useObra(id: string | undefined): ObraVista | undefined {
+  const { obras } = useDemo();
+  return useMemo(() => {
+    const obra = OBRAS.find((item) => item.id === id);
+    return obra ? vistaObra(obra, obras, HOY) : undefined;
+  }, [id, obras]);
+}
+
+const log = (obra: Obra, who: string, what: string) => ({ emergencia: obra.emergencia, at: nowIso(), who, what });
+
+/** El reporte del día. Uno por día: el de hoy reemplaza al que hubiera. */
+export function reportar(obra: Obra, reporte: Reporte, who: string) {
+  const hito = obra.hitos.find((item) => item.id === reporte.hito);
+  const what = reporte.trabajado
+    ? `Reportó el ${dateShort(reporte.fecha)} en la obra ${obra.folio}${hito && reporte.cantidad ? `: ${reporte.cantidad} ${reporte.cantidad === 1 && hito.unitOne ? hito.unitOne : hito.unit}` : ""}. Espera la confirmación de la interventoría`
+    : `Reportó que el ${dateShort(reporte.fecha)} no se trabajó en la obra ${obra.folio}: ${reporte.motivo ?? "sin motivo"}`;
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, reportes: [...current.obras.reportes.filter((item) => item.id !== reporte.id), reporte] },
+    log: [log(obra, who, what), ...current.log],
+  }));
+}
+
+/**
+ * Lo que encontró la interventoría en el sitio. Confirmar no saca plata: si con esto un hito queda completo, lo
+ * que sigue es su acta parcial. Devuelve los hitos que quedaron listos para acta.
+ */
+export function revisar(obra: Obra, reportes: string[], estado: Revision["estado"], por: string, nota?: string): HitoVista[] {
+  const antes = vistaObra(obra, readDemo().obras, HOY);
+  const revision: Revision = { estado, por, fecha: HOY, ...(nota ? { nota } : {}) };
+  const nuevas = Object.fromEntries(reportes.map((id) => [id, revision]));
+  const despues = vistaObra(obra, { ...readDemo().obras, revisiones: { ...readDemo().obras.revisiones, ...nuevas } }, HOY);
+  const listos = despues.hitos.filter((hito) => hito.estado === "por-acta" && antes.hitos.find((item) => item.id === hito.id)?.estado !== "por-acta");
+  const cuantos = reportes.length === 1 ? "un reporte" : `${reportes.length} reportes`;
+  const lineas = [
+    log(
+      obra,
+      por,
+      estado === "confirmado"
+        ? `Confirmó en el sitio ${cuantos} de la obra ${obra.folio}: el avance comprobado pasó de ${Math.round(antes.comprobado)} % a ${Math.round(despues.comprobado)} %`
+        : `Dijo que ${cuantos} de la obra ${obra.folio} no coincide con lo que encontró${nota ? `: ${nota}` : ""}. No cuenta como avance`,
+    ),
+    ...listos.map((hito) => log(obra, "Tres Llaves", `El hito «${hito.name}» de la obra ${obra.folio} quedó completo y confirmado: falta que la interventoría apruebe su acta parcial`)),
+  ];
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, revisiones: { ...current.obras.revisiones, ...nuevas } },
+    log: [...lineas.reverse(), ...current.log],
+  }));
+  return listos;
+}
+
+/**
+ * La interventoría aprueba el acta parcial de un hito completo y confirmado: lo recibido por el precio pactado.
+ * Sin acta no se puede facturar.
+ */
+export function aprobarActa(obra: Obra, hitoId: string, por: string): Acta | null {
+  const vista = vistaObra(obra, readDemo().obras, HOY);
+  const hito = vista.hitos.find((item) => item.id === hitoId);
+  if (!hito || hito.estado !== "por-acta") return null;
+  const acta: Acta = { id: `${obra.id}-acta-${vista.siguienteActa}`, obra: obra.id, hito: hito.id, numero: vista.siguienteActa, fecha: HOY, por, cantidad: hito.qty, valor: hito.valor };
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, actas: [...(current.obras.actas ?? []), acta] },
+    log: [
+      log(obra, por, `Aprobó el acta parcial ${acta.numero} de la obra ${obra.folio}: «${hito.name}», ${hito.qty} ${hito.unit} al precio pactado de ${pesos(hito.precio)}, ${money(acta.valor)}`),
+      ...current.log,
+    ],
+  }));
+  return acta;
+}
+
+/** El número de una factura electrónica: letras del prefijo y dígitos, como CSJ-0450. */
+export const NUMERO_FACTURA = /^[A-Z]{1,4}-?\d{2,8}$/;
+
+/**
+ * El contratista presenta la factura de un hito con su acta aprobada. Si cobra lo mismo que el acta, sale el
+ * pago; si no, queda frenada y puede presentar otra. Devuelve si salió el pago, o null si no se podía facturar.
+ */
+export function facturar(obra: Obra, hitoId: string, numero: string, valor: number, who: string): boolean | null {
+  const vista = vistaObra(obra, readDemo().obras, HOY);
+  const hito = vista.hitos.find((item) => item.id === hitoId);
+  const acta = hito?.acta;
+  if (!hito || !acta || hito.estado === "girado") return null;
+  const factura: FacturaObra = { id: `${obra.id}-${numero}`, obra: obra.id, hito: hito.id, acta: acta.id, numero, fecha: HOY, valor };
+  const pasa = igualAlActa(factura, acta);
+  const lineas = [
+    log(obra, who, `Presentó la factura ${numero} por ${money(valor)} con el acta parcial ${acta.numero} de la obra ${obra.folio}`),
+    log(
+      obra,
+      "Tres Llaves",
+      pasa
+        ? `La factura ${numero} es igual al acta parcial ${acta.numero}: salió el pago de ${money(acta.valor)} por «${hito.name}»`
+        : `Frenó la factura ${numero} de la obra ${obra.folio}: cobra ${money(valor)} y el acta parcial ${acta.numero} es por ${money(acta.valor)}`,
+    ),
+  ];
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, facturas: [...(current.obras.facturas ?? []).filter((item) => !(item.obra === obra.id && item.hito === hito.id)), factura] },
+    log: [...lineas.reverse(), ...current.log],
+  }));
+  return pasa;
+}
+
+/** Alguien de la comunidad, sin cuenta, dice que algo no coincide con lo que ve. */
+export function observar(obra: Obra, texto: string) {
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, observaciones: [{ id: `obs-${Date.now().toString(36)}`, obra: obra.id, at: nowIso(), texto }, ...current.obras.observaciones] },
+    log: [log(obra, "Una persona de la comunidad", `Dijo que algo no coincide en la obra ${obra.folio}: ${texto}`), ...current.log],
+  }));
+}
+
+/** Reduce una foto a lo que cabe en el navegador: máximo 900 px de lado, en JPEG. */
+export async function reducirFoto(file: File, lado = 900): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.7);
+}

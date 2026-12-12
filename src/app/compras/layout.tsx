@@ -6,6 +6,7 @@ const TABS = [
   { href: "/compras/convocatorias", label: "Convocatorias y ofertas" },
   { href: "/compras/proveedores", label: "Proveedores" },
   { href: "/compras/pagos", label: "Mis pagos" },
+  { href: "/compras/obras", label: "Obras" },
   { href: "/compras/aporte", label: "Mi aporte" },
 ];
 
@@ -13,6 +14,7 @@ const TABS = [
 const TABS_FIRMA = [
   { href: "/compras", label: "Por firmar", exact: true },
   { href: "/compras/pagos", label: "Los pagos" },
+  { href: "/compras/obras", label: "Obras" },
   { href: "/compras/aporte", label: "El aporte" },
 ];
 

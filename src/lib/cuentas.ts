@@ -2,7 +2,7 @@
 
 import type { EmergenciaId } from "@/lib/datos";
 
-export type Role = "coordinacion" | "compras" | "proveedor";
+export type Role = "coordinacion" | "compras" | "proveedor" | "interventoria";
 
 export interface Account {
   id: string;
@@ -19,6 +19,8 @@ export interface Account {
   firma?: boolean;
   /** El NIT, para las cuentas de proveedor. Sin NIT: una empresa que todavía no se inscribe. */
   nit?: string;
+  /** A dónde cae al entrar, si no es la portada de su panel. */
+  home?: string;
   emergencias: EmergenciaId[];
 }
 
@@ -26,6 +28,7 @@ export const ROLES: Record<Role, { name: string; question: string; home: string 
   coordinacion: { name: "Coordinación", question: "Fijo prioridades y topes, y decido los pagos frenados", home: "/coordinacion" },
   compras: { name: "Quien compra", question: "Aporto plata y compro lo que el territorio necesita", home: "/compras" },
   proveedor: { name: "Proveedor", question: "Vendo a la emergencia y quiero saber cuándo me pagan", home: "/proveedor" },
+  interventoria: { name: "Interventoría", question: "Confirmo en el sitio el avance que reporta el contratista; no pago ni contrato", home: "/interventoria" },
 };
 
 /**
@@ -40,7 +43,7 @@ export const PERFILES: Record<Perfil, { name: string; question: string; home: st
 };
 
 /** El orden en /entrar, de a dos: quien asigna al lado de quien aprueba, y luego quien fija las reglas y quien vende. */
-export const PERFIL_ORDER: Perfil[] = ["compras", "ordenador", "coordinacion", "proveedor"];
+export const PERFIL_ORDER: Perfil[] = ["compras", "ordenador", "coordinacion", "proveedor", "interventoria"];
 
 export const perfilDe = (account: Pick<Account, "role" | "firma">): Perfil => (account.firma ? "ordenador" : account.role);
 
@@ -134,6 +137,22 @@ export const ACCOUNTS: Account[] = [
     nit: "900.000.103-3",
     name: "Droguería Andágueda S.A.S.",
     detail: "Vende botiquines. Tiene una entrega que espera su factura",
+    emergencias: ["terremoto-2026"],
+  },
+  {
+    id: "constructora-san-juan",
+    role: "proveedor",
+    nit: "900.000.120-9",
+    home: "/proveedor/obra",
+    name: "Constructora del San Juan S.A.S.",
+    detail: "Reconstruye el puesto de salud de Nóvita. Reporta cada día el avance de la obra",
+    emergencias: ["terremoto-2026"],
+  },
+  {
+    id: "interventoria-obra",
+    role: "interventoria",
+    name: "Interventoría de la obra",
+    detail: "Visita la obra de Nóvita y confirma lo que reportó el contratista",
     emergencias: ["terremoto-2026"],
   },
   {

@@ -79,6 +79,11 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
                 Ver el mapa de los {emergencia.municipios.length} municipios
               </Link>
               {emergencia.id === "terremoto-2026" ? (
+                <Link href={`${base}/obra`} className={button({ variant: "outlineLight" })}>
+                  Ver la obra, día por día
+                </Link>
+              ) : null}
+              {emergencia.id === "terremoto-2026" ? (
                 <Link href={`${base}/prueba`} className={button({ variant: "outlineLight" })}>
                   ¿Y si Tres Llaves hubiera existido?
                 </Link>

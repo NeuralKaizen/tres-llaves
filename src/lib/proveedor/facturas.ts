@@ -6,9 +6,6 @@
 
 import { cufeOf, HOY, type Invoice } from "@/lib/datos";
 import { dateShort, number, pesos, type Check, type Provider } from "@/lib/llaves";
-import { FUENTE_BASE, refConvocatoria } from "@/lib/motor/precios";
-import { baseActual } from "@/lib/motor/precios-vivos";
-import { PRICE_TOLERANCE } from "@/lib/revisiones";
 import type { Pago } from "@/lib/vista";
 
 export interface FacturaInput {
@@ -43,19 +40,6 @@ export const unidadDe = (pago: Pago) => pago.asignacion.item.split(" ")[0].toLow
 // Con espacio duro para que "38 %" no se parta entre líneas.
 const pct = (value: number) => `${Math.round(Math.abs(value) * 100)}\u00a0%`;
 
-/** La mediana del precio pactado para el mismo ítem en la misma emergencia, y entre cuántos proveedores. */
-export function medianaDe(pago: Pago, pagos: Pago[]): { median: number; providers: number } {
-  const same = new Map<string, Pago>();
-  for (const item of pagos) {
-    if (item.emergencia === pago.emergencia && item.asignacion.item === pago.asignacion.item) same.set(item.asignacion.id, item);
-  }
-  const prices = [...same.values()].map((item) => item.asignacion.unitPrice).sort((a, b) => a - b);
-  const providers = new Set([...same.values()].map((item) => item.asignacion.provider)).size;
-  if (prices.length === 0) return { median: pago.asignacion.unitPrice, providers: 1 };
-  const mid = Math.floor(prices.length / 2);
-  return { median: prices.length % 2 ? prices[mid] : (prices[mid - 1] + prices[mid]) / 2, providers };
-}
-
 /** El pago donde ya se cobró esta factura: otra entrega cuya llave de Datos giró con el mismo CUFE. */
 export function cobradaEn(cufe: string, pago: Pago, pagos: Pago[]): Pago | undefined {
   return pagos.find(
@@ -65,7 +49,7 @@ export function cobradaEn(cufe: string, pago: Pago, pagos: Pago[]): Pago | undef
 
 /**
  * Las revisiones de una factura antes de girar la llave de Datos: el proveedor está validado, la DIAN la
- * reconoce, nadie la ha cobrado, el precio no pasa de lo pactado ni de la mediana y la cantidad cuadra.
+ * reconoce, nadie la ha cobrado, cobra el precio pactado en la asignación y la cantidad cuadra.
  * Los textos son neutros porque se ven también en la página pública del pago.
  */
 export function revisarFactura(input: FacturaInput, pago: Pago, provider: Provider | undefined, pagos: Pago[]): Check[] {
@@ -128,7 +112,8 @@ export function revisarPorParte(input: FacturaInput, pago: Pago, provider: Provi
       : { text: `Factura ${invoice.number} única: su CUFE no se había cobrado`, source: "Facturas de la plataforma", state: "girada" },
   );
 
-  // 3. Lo pactado en la asignación.
+  // 3. Lo pactado en la asignación. El precio se comparó con la referencia del mercado antes de asignar, en la
+  // mesa de ofertas: una factura no vuelve a discutir el precio, solo puede cobrar lo que se firmó.
   const overDeal = input.unitPrice / pactado - 1;
   add(
     "precio",
@@ -141,44 +126,7 @@ export function revisarPorParte(input: FacturaInput, pago: Pago, provider: Provi
         },
   );
 
-  // 4. La referencia: la base de precios si cubre el producto; si no, la mediana de lo que se paga por lo mismo
-  // en la emergencia.
-  const { median, providers } = medianaDe(pago, pagos);
-  const base = baseActual();
-  const ref = refConvocatoria(base.rows, pago.asignacion.item, pago.municipio?.department ?? "Nacional", median, PRICE_TOLERANCE);
-  const overMedian = input.unitPrice / median - 1;
-  const overRef = input.unitPrice / ref.price - 1;
-  const among = providers > 1 ? ` de ${providers} proveedores` : "";
-  add(
-    "precio",
-    ref.origen === "base"
-      ? input.unitPrice > ref.techo
-        ? { text: `Cobra ${pct(overRef)} más que la referencia de ${pesos(ref.price)}, por encima del techo de ${pesos(ref.techo)}`, source: FUENTE_BASE[base.origen], state: "frenada" }
-        : {
-            text:
-              Math.abs(overRef) < 0.01
-                ? `Igual a la referencia de la base de precios: ${pesos(ref.price)} por ${unidad}`
-                : overRef < 0
-                  ? `${pct(overRef)} por debajo de la referencia de ${pesos(ref.price)}`
-                  : `${pct(overRef)} sobre la referencia de ${pesos(ref.price)}, bajo el techo de ${pesos(ref.techo)}`,
-            source: FUENTE_BASE[base.origen],
-            state: "girada",
-          }
-      : overMedian > PRICE_TOLERANCE
-      ? { text: `Cobra ${pct(overMedian)} más que la mediana${among}, que es ${pesos(median)}`, source: "Facturas y SECOP", state: "frenada" }
-      : {
-          text:
-            Math.abs(overMedian) < 0.01
-              ? `Igual a la mediana${among}: ${pesos(median)} por ${unidad}`
-              : overMedian < 0
-                ? `${pct(overMedian)} por debajo de la mediana${among}, que es ${pesos(median)}`
-                : `${pct(overMedian)} sobre la mediana${among}, dentro del margen de ${pct(PRICE_TOLERANCE)}`,
-          source: "Facturas y SECOP",
-          state: "girada",
-        },
-  );
-
-  // 5. La cantidad: nunca se factura más de lo que tiene la entrega.
+  // 4. La cantidad: nunca se factura más de lo que tiene la entrega.
   add(
     "cantidad",
     input.qty > pago.entrega.qty
@@ -228,6 +176,6 @@ export function ejemplosDeFactura(pago: Pago, provider: Provider | undefined, pa
   return [
     { id: "correcta", label: "correcta", input: { ...base, number: `${prefix}-${n}` } },
     { id: "repetida", label: "repetida", input: { ...base, number: "FE-2207" } },
-    { id: "sobrecosto", label: "con sobrecosto", input: { ...base, number: "FE-2291", unitPrice: Math.round((pago.asignacion.unitPrice * 1.38) / 100) * 100 } },
+    { id: "sobrecosto", label: "cobra más de lo pactado", input: { ...base, number: "FE-2291", unitPrice: Math.round((pago.asignacion.unitPrice * 1.38) / 100) * 100 } },
   ];
 }

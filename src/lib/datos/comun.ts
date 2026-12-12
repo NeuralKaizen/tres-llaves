@@ -1,7 +1,7 @@
 // Actores, proveedores y ayudas para armar los datos de ejemplo. Todo es inventado salvo el contexto
 // de cada emergencia; RUES y DIAN están simulados, como pide el reto.
 
-import { addDays, dateShort, rubroName, type Check, type KeyStatus, type Provider, type RubroId } from "@/lib/llaves";
+import { addDays, dateShort, pesos, rubroName, type Check, type KeyStatus, type Provider, type RubroId } from "@/lib/llaves";
 
 import type { Actor, Asignacion, Entrega, Invoice } from "./tipos";
 
@@ -51,6 +51,8 @@ export const PROVIDERS: Provider[] = [
   valid("900.000.107-7", "Agua Clara del Chocó S.A.S.", "Agua potable y bidones", ["agua"], "2016-02-11", "2025-05-10", "agua potable"),
   // Su representante legal es el mismo de la empresa "creada la semana pasada" de la inscripción de ejemplo.
   { ...valid("900.000.108-8", "Toldos y Lonas de Occidente S.A.S.", "Carpas familiares y lonas", ["albergue"], "2012-07-30", "2025-05-15", "carpas"), rep: REP_DE_EJEMPLO },
+  // El contratista de la obra de ejemplo (src/lib/obras/datos.ts).
+  valid("900.000.120-9", "Constructora del San Juan S.A.S.", "Obras civiles y reconstrucción", ["salud"], "2007-06-11", "2026-09-28", "obras civiles"),
   valid("900.000.109-9", "Farmacéutica del Litoral S.A.S.", "Botiquines y medicamentos", ["salud"], "2010-05-04", "2026-08-18", "medicamentos"),
   valid("900.000.110-1", "Comercializadora Baudó S.A.S.", "Mercados familiares", ["alimentacion"], "2014-09-22", "2025-05-08", "alimentos"),
   valid("900.000.111-2", "Higiene Total Pacífico S.A.S.", "Kits de aseo e higiene", ["aseo"], "2017-03-15", "2026-08-16", "kits de aseo"),
@@ -110,7 +112,7 @@ export const datosOk = (invoice: Invoice): KeyStatus => ({
   checks: [
     ok("Proveedor validado", "RUES, DIAN y SECOP"),
     ok(`Factura ${invoice.number} única: su CUFE no se había cobrado`, "DIAN (simulado)"),
-    ok("Precio dentro de la mediana de otros proveedores", "Facturas y SECOP"),
+    ok(`Cobra ${pesos(invoice.unitPrice)} por unidad, lo pactado`, "Asignación firmada"),
   ],
 });
 

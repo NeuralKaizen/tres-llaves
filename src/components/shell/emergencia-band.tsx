@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu, MenuItem } from "@/components/base/menu";
 import { Tabs } from "@/components/base/tabs";
 import { EMERGENCIAS, HOY, type Emergencia } from "@/lib/datos";
+import { obrasDe } from "@/lib/obras/datos";
 import { daysBetween } from "@/lib/llaves";
 import { container } from "@/lib/ui";
 
@@ -94,6 +95,7 @@ export function EmergenciaBand({ id }: { id: string }) {
     ...(emergencia.status === "activa" ? [{ href: `${base}/convocatorias`, label: "Convocatorias" }] : []),
     { href: `${base}/precios`, label: "Precios" },
     { href: `${base}/calificacion`, label: "Calificación" },
+    ...(obrasDe(emergencia.id).length > 0 ? [{ href: `${base}/obra`, label: "Obras" }] : []),
     // La prueba con contratos reales de SECOP: solo el terremoto los tiene cargados.
     ...(emergencia.id === "terremoto-2026" ? [{ href: `${base}/prueba`, label: "La prueba" }] : []),
   ];

@@ -201,7 +201,7 @@ export function PreciosPublico({ id }: { id: EmergenciaId }) {
       <div className={container}>
         <PageIntro
           title="Precios de referencia"
-          lead="Contra esta base se compara cada precio antes de asignar y antes de pagar. Pasa hasta la mediana más 10 %, pide justificación hasta el techo y se frena por encima."
+          lead="Contra esta base se compara cada oferta antes de asignar. Pasa hasta la mediana más 10 %, pide justificación hasta el techo y se frena por encima. Después, la factura solo puede cobrar lo pactado."
           aside={
             <Cifra
               label="Productos con precio de referencia"

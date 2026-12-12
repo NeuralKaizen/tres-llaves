@@ -16,7 +16,7 @@ export interface KeyInfo {
 
 export const KEYS: KeyInfo[] = [
   { id: "cupo", name: "Cupo", what: "Hay cupo en el rubro y quien compra aprobó la asignación", who: "Quien compra" },
-  { id: "datos", name: "Datos", what: "El proveedor está validado y la factura es única y con precio justo", who: "La plataforma" },
+  { id: "datos", name: "Datos", what: "El proveedor está validado y la factura es única y cobra lo pactado", who: "La plataforma" },
   { id: "recibido", name: "Recibido", what: "Quien recibió confirma lo que llegó", who: "La comunidad" },
 ];
 

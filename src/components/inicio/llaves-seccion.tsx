@@ -57,7 +57,7 @@ export function LlavesSeccion() {
     {
       name: "Datos",
       who: "La giran la DIAN y la plataforma",
-      checks: "La factura existe en la DIAN, no se cobró antes en otro pago y el precio no supera lo pactado ni la mediana de los demás proveedores.",
+      checks: "La factura existe en la DIAN, no se cobró antes en otro pago y cobra el precio pactado al asignar. El precio se compara con el mercado antes, en la mesa de ofertas.",
       caso: byFolio("TL-TER-0110"),
     },
     {
