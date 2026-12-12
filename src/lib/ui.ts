@@ -1,14 +1,49 @@
-// Clases compartidas para que botones, campos, tarjetas y etiquetas se vean igual en todas las páginas.
+// Clases compartidas: así se ven igual los botones, los campos, los títulos y las tarjetas en todas las páginas.
+// Regla de color: neutro para todo; bosque para la marca y lo que giró, maíz para lo que espera, alerta para lo frenado.
 
-type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "light" | "outlineLight" | "danger";
+/** Ancho de lectura de todas las páginas. */
+export const container = "mx-auto w-full max-w-[78rem] px-6 lg:px-10";
+
+/* ---------- Tipografía ---------- */
+
+/** El titular de una portada con foto. */
+export const display = "font-display text-[clamp(3.2rem,6.4vw,6.4rem)] leading-[0.94] font-semibold tracking-[-0.045em]";
+
+/** El título de una página. */
+export const pageTitle = "font-display text-[clamp(2.6rem,4.6vw,4.4rem)] leading-[0.98] font-semibold tracking-[-0.04em] text-tinta";
+
+/** El título de una sección dentro de una página. */
+export const sectionTitle = "font-display text-[clamp(1.8rem,2.7vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.032em] text-tinta";
+
+/** El título de un bloque dentro de una sección. */
+export const blockTitle = "font-display text-[22px] leading-[1.15] font-semibold tracking-[-0.022em] text-tinta";
+
+/** El párrafo que abre una página o sección. */
+export const lead = "text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.55] text-niebla";
+
+/** Texto corriente. */
+export const body = "text-[16px] leading-[1.6] text-tinta";
+
+/** Etiqueta corta sobre un dato: en letra normal, nunca en mayúsculas. */
+export const label = "text-[14px] font-medium text-niebla";
+
+/** Un número grande. */
+export const figure = "num font-display font-semibold tracking-[-0.035em] text-tinta";
+
+/* ---------- Botones ---------- */
+
+type ButtonVariant = "primary" | "go" | "secondary" | "ghost" | "light" | "outlineLight" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-bosque-800 text-white hover:bg-bosque-700",
-  accent: "bg-maiz-400 text-bosque-950 hover:brightness-105",
-  secondary: "bg-white text-bosque-800 ring-1 ring-inset ring-linea hover:ring-bosque-200",
-  ghost: "text-bosque-800 hover:bg-bosque-50",
-  light: "bg-white text-bosque-900 hover:bg-maiz-400",
+  /** La acción principal de una pantalla. */
+  primary: "bg-tinta text-white hover:bg-noche",
+  /** Girar una llave, aprobar, liberar: la acción que hace avanzar un pago. */
+  go: "bg-bosque-700 text-white hover:bg-bosque-800",
+  secondary: "bg-white text-tinta ring-1 ring-inset ring-linea hover:ring-humo",
+  ghost: "text-tinta hover:bg-piedra",
+  /** Sobre una foto. */
+  light: "bg-white text-tinta hover:bg-white/85",
   outlineLight: "text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 hover:ring-white/70",
   danger: "bg-white text-alerta ring-1 ring-inset ring-alerta/30 hover:bg-alerta-50",
 };
@@ -16,66 +51,57 @@ const variants: Record<ButtonVariant, string> = {
 const sizes: Record<ButtonSize, string> = {
   sm: "h-10 px-4 text-[14px] gap-1.5",
   md: "h-12 px-6 text-[15px] gap-2",
-  lg: "h-14 px-7 text-base gap-2.5",
+  lg: "h-14 px-7 text-[16px] gap-2.5",
 };
 
 export function button({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
-  return `group inline-flex shrink-0 items-center justify-center rounded-full font-semibold transition-[background-color,box-shadow,color,filter,transform] duration-300 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ${variants[variant]} ${sizes[size]}`;
+  return `group inline-flex shrink-0 items-center justify-center rounded-full font-semibold transition-[background-color,box-shadow,color,transform] duration-300 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 ${variants[variant]} ${sizes[size]}`;
 }
 
-/** Tarjeta blanca sobre el fondo papel. */
-export const card = "rounded-[28px] bg-white ring-1 ring-linea";
+/* ---------- Superficies ---------- */
 
-/** Tarjeta oscura para lo que más importa de una sección. */
-export const darkCard = "rounded-[28px] bg-bosque-900 text-white";
+/**
+ * Una tarjeta es un objeto: un pago, una oferta, una factura. No se usa para agrupar texto
+ * y nunca va una tarjeta dentro de otra.
+ */
+export const card = "rounded-[24px] bg-white shadow-[0_1px_0_rgba(23,33,31,0.04),0_24px_60px_-36px_rgba(23,33,31,0.28)]";
 
-/** Caja de un campo de texto. */
-export const fieldBox =
-  "w-full rounded-2xl bg-white px-4 text-[15px] text-tinta ring-1 ring-inset ring-linea outline-none transition-shadow duration-300 placeholder:text-niebla/70 hover:ring-bosque-200 focus:ring-2 focus:ring-bosque-600 aria-[invalid=true]:ring-alerta";
+/** Lista de filas separadas por una línea fina: la forma por defecto de mostrar varias cosas. */
+export const rows = "divide-y divide-linea border-y border-linea";
 
-/** Etiqueta pequeña en mayúsculas sobre los títulos. */
-export const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.14em] text-bosque-600";
+/* ---------- Campos ---------- */
 
-/** Título de página. */
-export const pageTitle =
-  "font-display text-[clamp(2.4rem,4.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-tinta";
+export const field =
+  "h-12 w-full rounded-2xl bg-white px-4 text-[15px] text-tinta ring-1 ring-inset ring-linea outline-none transition-shadow duration-200 placeholder:text-humo hover:ring-humo focus:ring-2 focus:ring-tinta aria-[invalid=true]:ring-alerta";
 
-/** Título de sección dentro de una página. */
-export const sectionTitle =
-  "font-display text-[clamp(1.6rem,2.6vw,2.2rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-tinta";
+export const fieldLabel = "mb-2 block text-[14px] font-medium text-tinta";
 
-/** Píldora de filtro; la activa va en bosque. */
-export function pill(active: boolean) {
-  return `inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14.5px] font-medium transition-colors duration-200 ${
-    active ? "bg-bosque-800 text-white" : "bg-white text-tinta ring-1 ring-inset ring-linea hover:ring-bosque-200"
-  }`;
-}
+/* ---------- Etiquetas de estado ---------- */
 
-/** Ficha cuadrada para un ícono. */
-export const iconTile = "grid size-11 shrink-0 place-items-center rounded-2xl bg-bosque-50 text-bosque-800";
+export type Tone = "ok" | "espera" | "alerta" | "neutral";
 
-type ChipTone = "ok" | "warn" | "alert" | "neutral" | "example";
-
-const chipTones: Record<ChipTone, string> = {
+const tones: Record<Tone, string> = {
   ok: "bg-bosque-50 text-bosque-700",
-  warn: "bg-maiz-50 text-maiz-800",
-  alert: "bg-alerta-50 text-alerta",
-  neutral: "bg-papel text-niebla ring-1 ring-inset ring-linea",
-  example: "bg-maiz-100/70 text-maiz-800",
+  espera: "bg-maiz-50 text-maiz-800",
+  alerta: "bg-alerta-50 text-alerta",
+  neutral: "bg-piedra text-niebla",
 };
 
-const dotTones: Record<ChipTone, string> = {
-  ok: "bg-bosque-600",
-  warn: "bg-maiz-400",
-  alert: "bg-alerta",
-  neutral: "bg-niebla/60",
-  example: "",
-};
-
-export function chip(tone: ChipTone) {
-  return `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${chipTones[tone]}`;
+export function chip(tone: Tone = "neutral") {
+  return `inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap ${tones[tone]}`;
 }
 
-export function dot(tone: ChipTone) {
-  return `size-1.5 shrink-0 rounded-full ${dotTones[tone]}`;
+/** El punto de color de un estado. */
+export const dot: Record<Tone, string> = {
+  ok: "bg-bosque-600",
+  espera: "bg-maiz-400",
+  alerta: "bg-alerta",
+  neutral: "bg-humo",
+};
+
+/** Píldora de filtro. */
+export function pill(active: boolean) {
+  return `inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors duration-200 ${
+    active ? "bg-tinta text-white" : "bg-white text-tinta ring-1 ring-inset ring-linea hover:ring-humo"
+  }`;
 }

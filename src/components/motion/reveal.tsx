@@ -1,9 +1,13 @@
 "use client";
 
 import { animate, motion, useInView, useReducedMotion, type Variants } from "motion/react";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { easeSalida } from "@/lib/motion";
+
+const noop = () => () => {};
+/** Falso en el servidor y durante la hidratación; verdadero después. */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
 const line: Variants = {
   hidden: {},
@@ -20,24 +24,35 @@ const word: Variants = {
  * `when="mount"` anima al cargar (héroes); `when="view"` cuando el titular entra en pantalla.
  */
 export function WordReveal({
+  id,
   text,
   as: Tag = "h2",
   className,
   delay = 0,
   when = "view",
 }: {
+  id?: string;
   text: string;
   as?: "h1" | "h2" | "h3" | "p";
   className?: string;
   delay?: number;
   when?: "mount" | "view";
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <Tag className={className}>{text}</Tag>;
+  // `useReducedMotion` ya da verdadero en el primer render del navegador y el servidor no lo sabe: si se cambia
+  // de árbol ahí, la hidratación falla en los equipos con "reducir animaciones" (en Windows, "Efectos de animación"
+  // apagado). Se espera a hidratar para cambiar al texto quieto.
+  const hydrated = useHydrated();
+  const reduce = useReducedMotion() && hydrated;
+  if (reduce)
+    return (
+      <Tag id={id} className={className}>
+        {text}
+      </Tag>
+    );
   const trigger = when === "mount" ? { animate: "show" } : { whileInView: "show", viewport: { once: true, margin: "0px 0px -12% 0px" } };
   const MotionTag = motion[Tag];
   return (
-    <MotionTag className={className} aria-label={text} variants={line} custom={delay} initial="hidden" {...trigger}>
+    <MotionTag id={id} className={className} aria-label={text} variants={line} custom={delay} initial="hidden" {...trigger}>
       {text.split(" ").map((piece, index) => (
         <Fragment key={index}>
           <span aria-hidden className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
@@ -65,7 +80,9 @@ export function Rise({
   when?: "mount" | "view";
   y?: number;
 }) {
-  const reduce = useReducedMotion();
+  // Igual que en WordReveal: el primer render del navegador tiene que coincidir con el del servidor.
+  const hydrated = useHydrated();
+  const reduce = useReducedMotion() && hydrated;
   const hidden = reduce ? { opacity: 0 } : { opacity: 0, y, filter: "blur(8px)" };
   const shown = { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, delay, ease: easeSalida } };
   const trigger = when === "mount" ? { animate: shown } : { whileInView: shown, viewport: { once: true, margin: "0px 0px -10% 0px" } };
@@ -122,9 +139,13 @@ export function CountUp({
     return () => controls.stop();
   }, [seen, value, from, duration, reduce]);
 
+  // El número que se mueve es solo visual; lectores de pantalla y el texto de la página ven el valor final
   return (
-    <span ref={ref} className={className}>
-      {format(from)}
+    <span className={className}>
+      <span ref={ref} aria-hidden>
+        {format(from)}
+      </span>
+      <span className="sr-only">{format(value)}</span>
     </span>
   );
 }

@@ -1,0 +1,17 @@
+import { PanelShell } from "@/components/shell/panel-shell";
+
+const TABS = [
+  { href: "/compras", label: "Hoy", exact: true },
+  { href: "/compras/comprar", label: "Comprar" },
+  { href: "/compras/convocatorias", label: "Convocatorias y ofertas" },
+  { href: "/compras/pagos", label: "Mis pagos" },
+  { href: "/compras/aporte", label: "Mi aporte" },
+];
+
+export default function ComprasLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <PanelShell role="compras" tabs={TABS}>
+      {children}
+    </PanelShell>
+  );
+}

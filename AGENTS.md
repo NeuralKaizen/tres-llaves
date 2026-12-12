@@ -12,13 +12,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Prototipo del GovTech Hackathon 2026 (reto gasto de la emergencia). Cada entrega se gira solo cuando giran tres llaves: cupo, datos (proveedor y factura) y recibido. La interfaz y los textos van en español; el código en inglés. La estética copia la de GeoAid: fondo papel, tarjetas blancas `rounded-[28px]`, botones en píldora; usa las clases de `src/lib/ui.ts`.
 
-- `src/lib/llaves.ts`: modelo y datos de ejemplo (actores, rubros, proveedores, asignaciones, bitácora) y `topes()`, el cupo dinámico.
-- `src/lib/store.ts`: estado de la demo en localStorage, compartido entre páginas (`useDemo`, `setKey`, `addBudget`, `addAssignment`, ...).
-- `src/components/page.tsx` (`PageShell`, `PageHeader`) y `src/components/keys.tsx` (`KeyDots`, `KeyTrack`, `CheckList`).
-- `src/lib/giros.ts`: el giro después de las tres llaves. `checkBeforeGiro()` revisa todo justo antes de girar (un CUFE, un giro; girado ≤ facturado ≤ asignado; proveedor validado y dentro de su tope; DIAN), `giroAlerts()` arma las alertas y `whenDianIsDown()` decide qué pasa si la DIAN no responde.
-- `src/lib/cadena.ts`: la bitácora de giros encadenada con SHA-256 (`seal`, `verifyChain`). `saveGiro()` en `store.ts` sella cada cambio de un giro.
-- `src/lib/dian.ts` y `src/app/api/dian/route.ts`: consulta de la factura en la DIAN vía Croma; sin llave responde `simulado`.
-- `docs/giros.md`: cómo funcionan los giros, cómo ver los tres casos desde la interfaz y qué falta integrar. Para decir si una entrega está pagada usa `livePhase(demo, delivery)`, no `phaseOf`.
+- `src/lib/datos/`: los datos de ejemplo de las tres emergencias. `src/lib/llaves.ts`: llaves, topes y formatos.
+- `src/lib/demo.ts`: estado de la demo en localStorage (`useDemo`, `update`, `readDemo`). `src/lib/vista.ts`: `vista(emergencia, demo)`, todo lo que ven las páginas, calculado.
+- `src/lib/flujos.ts`: los pasos que mueven un pago. Después de cada cambio de llaves llaman `girarSiListo` (`src/lib/giros/flujo.ts`): con las tres giradas, revisa todo otra vez y gira o retiene. Solo el giro pone `entrega.paid`.
+- `src/lib/giros/`: `revisar.ts` (la revisión de antes de girar y las alertas, puro), `cadena.ts` (la bitácora de giros, con las huellas guardadas; usa el SHA-256 de `src/lib/motor/cadena.ts`), `dian.ts` y `POST /api/dian` (la DIAN vía Croma). Guía en `docs/giros.md`.
+- `src/lib/motor/`: Cupo Vivo (consultas en vivo, base de precios, mesa de ofertas, bitácora encadenada).
 
 Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo (`src/lib/croma.ts`, `src/lib/clickhouse.ts`, `scripts/`, `db/`).
 
@@ -58,6 +56,12 @@ Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo
 1. Busca el endpoint en el catálogo y agrega su tipo y su función en `src/lib/croma.ts`.
 2. Agrega la tabla en `db/schema.sql` y corre `pnpm db:setup`.
 3. Cárgala desde `scripts/ingest.ts` con `insert()`.
+
+## Datos públicos
+
+- `src/lib/publico/`: la foto de datos reales (SECOP, censo, decretos) para la página de la gente. Rutas en `src/app/api/publico/`. Guía en `docs/datos-publicos.md`.
+- No importes `@/lib/publico` en un componente `"use client"`: carga la foto de 1,5 MB. En el navegador usa las rutas; para formatos, `@/lib/publico/texto`.
+- Para actualizar: `pnpm publico` (con `CROMA_API_KEY`) y luego `pnpm publico:revisar`. `pnpm publico:armar` rearma sin gastar créditos.
 
 ## Reglas
 

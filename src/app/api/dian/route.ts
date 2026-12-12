@@ -1,5 +1,5 @@
 import { dianDocument } from "@/lib/croma";
-import { normalizeDian, type DianAnswer } from "@/lib/dian";
+import { normalizeDian, type DianAnswer } from "@/lib/giros/dian";
 
 export const dynamic = "force-dynamic";
 
