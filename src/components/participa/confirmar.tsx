@@ -7,8 +7,8 @@ import { useState, type FormEvent } from "react";
 
 import { KeyRow, StateIcon } from "@/components/base/llaves";
 import { WordReveal } from "@/components/motion/reveal";
-import { useDemo } from "@/lib/demo";
-import { confirmarRecibido, findByCode } from "@/lib/flujos";
+import { record, useDemo } from "@/lib/demo";
+import { CODIGO_DIGITOS, CODIGO_INTENTOS, confirmarRecibido, findByCode } from "@/lib/flujos";
 import { useGiros } from "@/lib/giros/flujo";
 import { dateLong, KEYS, money, number } from "@/lib/llaves";
 import { button, card, field, fieldLabel, lead, pageTitle } from "@/lib/ui";
@@ -16,8 +16,10 @@ import { allPagos, type Pago } from "@/lib/vista";
 
 type Step = "codigo" | "entrega" | "menos" | "hecho";
 
+const NO_EXISTE = "Ese código no corresponde a ninguna entrega. Revisa el SMS.";
+
 const STEPS = [
-  "Cuando sale una entrega para tu comunidad, a la junta le llega un SMS con un código de cuatro números.",
+  "Cuando sale una entrega para tu comunidad, a la junta le llega un SMS con un código de seis números.",
   "Cuando llega, cuentas lo que recibieron y lo confirmas aquí con ese código.",
   "Si llegó todo, gira la llave de Recibido. Si llegó menos, el pago se frena y coordinación lo revisa antes de pagar.",
 ];
@@ -27,30 +29,53 @@ export function Confirmar() {
   const params = useSearchParams();
   const demo = useDemo();
   const pagos = allPagos(demo);
-  const initial = (params.get("codigo") ?? "").replace(/\D/g, "").slice(0, 4);
+  const initial = (params.get("codigo") ?? "").replace(/\D/g, "").slice(0, CODIGO_DIGITOS);
 
   const [code, setCode] = useState(initial);
-  const [entregaId, setEntregaId] = useState<string | null>(() => (initial.length === 4 ? (findByCode(pagos, initial)?.entrega.id ?? null) : null));
-  const [step, setStep] = useState<Step>(entregaId ? "entrega" : "codigo");
-  const [error, setError] = useState(initial.length === 4 && !entregaId ? "Ese código no corresponde a ninguna entrega. Revisa el SMS: son cuatro números." : "");
+  const [entregaId, setEntregaId] = useState<string | null>(null);
+  const [stepState, setStep] = useState<Step>("codigo");
+  const [errorState, setError] = useState("");
+  // El código que viene en el enlace se busca en cada pintada, no una sola vez: las entregas creadas en la demo
+  // llegan del navegador un instante después de abrir la página. Deja de contar cuando la persona escribe.
+  const [touched, setTouched] = useState(false);
+  const fromLink = !touched && initial.length >= 4;
+  const urlPago = fromLink ? findByCode(pagos, initial) : undefined;
+  const step: Step = stepState === "codigo" && urlPago ? "entrega" : stepState;
+  const error = errorState || (fromLink && !urlPago ? NO_EXISTE : "");
+  // Códigos equivocados seguidos. Con tres se bloquea: sin esto, el código se podría adivinar probando.
+  // En la demo el bloqueo vive en esta página; en la plataforma real va en el servidor, por teléfono y por entrega.
+  const [fallos, setFallos] = useState(0);
+  const bloqueado = fallos >= CODIGO_INTENTOS;
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
 
-  const pago: Pago | undefined = entregaId ? pagos.find((item) => item.entrega.id === entregaId) : undefined;
+  const pago: Pago | undefined = entregaId ? pagos.find((item) => item.entrega.id === entregaId) : urlPago;
   const pending = pagos.filter((item) => item.entrega.code && !item.entrega.received && !item.rejected);
 
-  const lookup = (value: string) => {
+  /** `quiet`: mientras se escribe, un código que aún no coincide no cuenta como intento. */
+  const lookup = (value: string, quiet = false) => {
+    if (bloqueado) return;
     const found = findByCode(pagos, value);
     if (!found) {
-      setError("Ese código no corresponde a ninguna entrega. Revisa el SMS: son cuatro números.");
+      if (quiet) return;
+      const next = fallos + 1;
+      setFallos(next);
+      if (next >= CODIGO_INTENTOS) {
+        record(demo.emergencia, "Página de confirmación", `Bloqueó la confirmación tras ${CODIGO_INTENTOS} códigos que no existen: alguien puede estar probando códigos`);
+        setError("");
+      } else {
+        setError(`${NO_EXISTE} Te ${CODIGO_INTENTOS - next === 1 ? "queda 1 intento" : `quedan ${CODIGO_INTENTOS - next} intentos`}.`);
+      }
       return;
     }
+    setFallos(0);
     setError("");
     setEntregaId(found.entrega.id);
     setStep("entrega");
   };
 
   const restart = () => {
+    setTouched(true);
     setCode("");
     setEntregaId(null);
     setQty("");
@@ -62,7 +87,7 @@ export function Confirmar() {
   const submitCode = (event: FormEvent) => {
     event.preventDefault();
     if (code.length < 4) {
-      setError("El código tiene cuatro números.");
+      setError("Escribe el código completo: son seis números.");
       return;
     }
     lookup(code);
@@ -109,25 +134,35 @@ export function Confirmar() {
               id="codigo"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={4}
+              maxLength={CODIGO_DIGITOS}
+              disabled={bloqueado}
               value={code}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "codigo-error" : undefined}
               onChange={(event) => {
-                const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                const value = event.target.value.replace(/\D/g, "").slice(0, CODIGO_DIGITOS);
+                setTouched(true);
                 setCode(value);
                 setError("");
-                if (value.length === 4) lookup(value);
+                // Los códigos de ejemplo tienen cuatro números: se buscan sin contar intento. Con seis, sí cuenta.
+                if (value.length === CODIGO_DIGITOS) lookup(value);
+                else if (value.length === 4) lookup(value, true);
               }}
-              placeholder="0000"
-              className={`${field} num mt-5 h-20 text-center font-display text-[44px] font-semibold tracking-[0.5em] placeholder:tracking-[0.5em]`}
+              placeholder="000000"
+              className={`${field} num mt-5 h-20 text-center font-display text-[40px] font-semibold tracking-[0.35em] placeholder:tracking-[0.35em] disabled:opacity-50`}
             />
+            {bloqueado ? (
+              <p role="alert" className="mt-3 text-[14.5px] font-medium text-alerta">
+                Van {CODIGO_INTENTOS} códigos que no existen y la confirmación quedó bloqueada. Quedó anotado en la bitácora. Pídele a quien compró que te
+                reenvíe el código.
+              </p>
+            ) : null}
             {error ? (
               <p id="codigo-error" className="mt-3 text-[14.5px] text-alerta">
                 {error}
               </p>
             ) : null}
-            <button type="submit" className={`${button({ size: "lg" })} mt-6 w-full`}>
+            <button type="submit" disabled={bloqueado} className={`${button({ size: "lg" })} mt-6 w-full`}>
               Buscar la entrega
             </button>
             {pending.length > 0 ? (

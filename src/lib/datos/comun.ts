@@ -40,13 +40,17 @@ const valid = (
   what: string,
 ): Provider => ({ nit, name, sells, rubros, founded, registered, status: "validado", checks: validChecks(founded.slice(0, 4), what) });
 
+/** Una persona inventada que representa a dos empresas: así se ve el cruce de dueños. */
+export const REP_DE_EJEMPLO = { nombre: "Representante de ejemplo", doc: "CC 1.000.000.108" };
+
 export const PROVIDERS: Provider[] = [
   valid("900.000.101-1", "Distribuidora Río Sipí S.A.S.", "Agua potable y kits de agua", ["agua"], "2011-03-02", "2026-08-14", "agua potable"),
   valid("900.000.102-2", "Suministros La Ensenada S.A.S.", "Kits de aseo e higiene", ["aseo"], "2015-06-19", "2026-08-20", "kits de aseo"),
   valid("900.000.103-3", "Droguería Andágueda S.A.S.", "Medicamentos y botiquines", ["salud"], "2009-01-12", "2026-08-12", "medicamentos"),
   valid("900.000.104-4", "Víveres del San Juan S.A.S.", "Mercados familiares", ["alimentacion"], "2013-10-05", "2026-09-02", "alimentos"),
   valid("900.000.107-7", "Agua Clara del Chocó S.A.S.", "Agua potable y bidones", ["agua"], "2016-02-11", "2025-05-10", "agua potable"),
-  valid("900.000.108-8", "Toldos y Lonas de Occidente S.A.S.", "Carpas familiares y lonas", ["albergue"], "2012-07-30", "2025-05-15", "carpas"),
+  // Su representante legal es el mismo de la empresa "creada la semana pasada" de la inscripción de ejemplo.
+  { ...valid("900.000.108-8", "Toldos y Lonas de Occidente S.A.S.", "Carpas familiares y lonas", ["albergue"], "2012-07-30", "2025-05-15", "carpas"), rep: REP_DE_EJEMPLO },
   valid("900.000.109-9", "Farmacéutica del Litoral S.A.S.", "Botiquines y medicamentos", ["salud"], "2010-05-04", "2026-08-18", "medicamentos"),
   valid("900.000.110-1", "Comercializadora Baudó S.A.S.", "Mercados familiares", ["alimentacion"], "2014-09-22", "2025-05-08", "alimentos"),
   valid("900.000.111-2", "Higiene Total Pacífico S.A.S.", "Kits de aseo e higiene", ["aseo"], "2017-03-15", "2026-08-16", "kits de aseo"),

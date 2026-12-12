@@ -12,6 +12,11 @@ export interface Account {
   detail: string;
   /** El actor que aporta y compra, para las cuentas de compras. */
   actor?: string;
+  /**
+   * El ordenador del gasto de ese actor: firma el cupo de lo que otra persona asignó, y no puede publicar ni
+   * asignar. Quien asigna y quien aprueba son siempre dos cuentas distintas.
+   */
+  firma?: boolean;
   /** El NIT, para las cuentas de proveedor. Sin NIT: una empresa que todavía no se inscribe. */
   nit?: string;
   emergencias: EmergenciaId[];
@@ -40,11 +45,29 @@ export const ACCOUNTS: Account[] = [
     emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
   },
   {
+    id: "fondo-ordenador",
+    role: "compras",
+    actor: "fondo",
+    firma: true,
+    name: "Ordenador del gasto del Fondo nacional",
+    detail: "Firma el cupo de lo que asignó la cuenta de compras del Fondo. No asigna",
+    emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
+  },
+  {
     id: "gobernacion-choco",
     role: "compras",
     actor: "gobernacion-choco",
     name: "Gobernación del Chocó",
     detail: "Aporta y compra en el terremoto y en el Atrato",
+    emergencias: ["terremoto-2026", "atrato-2025"],
+  },
+  {
+    id: "gobernacion-choco-ordenador",
+    role: "compras",
+    actor: "gobernacion-choco",
+    firma: true,
+    name: "Ordenador del gasto de la Gobernación del Chocó",
+    detail: "Firma el cupo de lo que asignó la cuenta de compras de la Gobernación. No asigna",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
   {
@@ -56,11 +79,29 @@ export const ACCOUNTS: Account[] = [
     emergencias: ["terremoto-2026"],
   },
   {
+    id: "fundacion-pacifico-ordenador",
+    role: "compras",
+    actor: "fundacion-pacifico",
+    firma: true,
+    name: "Representante legal de la Fundación Manos del Pacífico",
+    detail: "Firma el cupo de lo que asignó la cuenta de compras de la Fundación. No asigna",
+    emergencias: ["terremoto-2026"],
+  },
+  {
     id: "cooperacion",
     role: "compras",
     actor: "cooperacion",
     name: "Cooperación internacional",
     detail: "Aporta por convenio y compra en el terremoto y en el Atrato",
+    emergencias: ["terremoto-2026", "atrato-2025"],
+  },
+  {
+    id: "cooperacion-ordenador",
+    role: "compras",
+    actor: "cooperacion",
+    firma: true,
+    name: "Oficial de programa de Cooperación internacional",
+    detail: "Firma el cupo de lo que asignó la cuenta de compras de Cooperación. No asigna",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
   {
@@ -89,3 +130,6 @@ export const ACCOUNTS: Account[] = [
 ];
 
 export const findAccount = (id: string) => ACCOUNTS.find((account) => account.id === id);
+
+/** La cuenta que firma el cupo de un actor: su ordenador del gasto. */
+export const firmanteDe = (actor: string) => ACCOUNTS.find((account) => account.firma && account.actor === actor);

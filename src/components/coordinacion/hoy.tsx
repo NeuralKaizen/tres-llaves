@@ -58,6 +58,7 @@ function HoyActiva() {
     nadie.length ? "" : "Cada necesidad del territorio tiene quien la compre o una convocatoria abierta",
   ].filter(Boolean);
   const showMesa = frenados.length > 0 || avisos.items.length > 0;
+  const sobre = view.rubros.filter((rubro) => rubro.over > 0);
   const blockedNeeds = nadie.filter((necesidad) => view.rubros.find((rubro) => rubro.id === necesidad.rubro)?.blocked);
   const blockedRubros = [...new Set(blockedNeeds.map((necesidad) => necesidad.rubro))];
 
@@ -79,6 +80,45 @@ function HoyActiva() {
       />
       <AlDia items={alDia} />
       {alDia.length ? <div className="h-16" /> : null}
+
+      {sobre.length > 0 ? (
+        <Capitulo
+          id="sobre-tope"
+          tono="blanco"
+          title={view.totales.deficit > 0 ? "La caja no cubre lo ya asignado" : "Rubros por encima de su tope"}
+          lead={
+            view.totales.deficit > 0
+              ? `Salió plata y lo asignado supera la caja en ${money(view.totales.deficit)}. Lo asignado no se deshace: ningún rubro admite compras hasta que entre plata o rechaces un pago.`
+              : "Salió plata de la caja o cambió el reparto después de asignar. Lo asignado no se deshace: el rubro se fija ahí, no admite más compras y los demás ceden esa diferencia."
+          }
+          action={
+            <Link href="/coordinacion/plan" className={button({ variant: "secondary", size: "sm" })}>
+              Mover el reparto
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          }
+        >
+          <ul className={rows}>
+            {sobre.map((rubro) => (
+              <li key={rubro.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-1 py-5">
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-2 text-[16px] font-semibold text-tinta">
+                    {rubro.name}
+                    <span className={chip("alerta")}>Sin cupo</span>
+                  </span>
+                  <span className="block text-[14.5px] text-niebla">
+                    Tiene {money(rubro.assigned)} asignados y por su {rubro.pct} % le tocan {money(rubro.share)}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-[13px] text-niebla">Por encima de su tope</span>
+                  <span className="num font-display text-[22px] font-semibold tracking-[-0.03em] text-alerta">{money(rubro.over)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Capitulo>
+      ) : null}
 
       {showMesa ? (
         <Capitulo

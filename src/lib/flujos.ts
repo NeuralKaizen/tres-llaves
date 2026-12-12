@@ -8,12 +8,12 @@ import { useMemo } from "react";
 
 import { findAccount, type Account } from "@/lib/cuentas";
 import { HOY, type Asignacion, type EmergenciaId, type Invoice } from "@/lib/datos";
-import { update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
+import { readDemo, update, useDemo, nowIso, type DemoState, type EntregaPatch } from "@/lib/demo";
 import { decidirGiro, girarSiListo } from "@/lib/giros/flujo";
 import { KEYS, money, rubroName, type Check, type KeyId, type KeyStatus } from "@/lib/llaves";
 import { usePrecios } from "@/lib/motor/precios-vivos";
 import { worst } from "@/lib/revisiones";
-import { findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
+import { allPagos, findProvider, nextFolio, vistaOf, type ConvocatoriaVista, type OfertaVista, type Pago, type Vista } from "@/lib/vista";
 
 /* ---------- Hooks ---------- */
 
@@ -56,8 +56,18 @@ const ok = (text: string, source?: string): Check => ({ text, source, state: "gi
 
 /* ---------- Quien compra ---------- */
 
-/** Aprueba el cupo de una entrega que esperaba la firma del ordenador del gasto. */
-export function aprobarCupo(pago: Pago, who: string) {
+/**
+ * Aprueba el cupo de una entrega que esperaba la firma del ordenador del gasto. Quien eligió la oferta no puede
+ * firmarla: devuelve `false` y deja anotado el intento.
+ */
+export function aprobarCupo(pago: Pago, who: string): boolean {
+  if (pago.asignacion.assignedBy && pago.asignacion.assignedBy === who) {
+    update((current) => ({
+      ...current,
+      log: [{ emergencia: pago.emergencia, at: nowIso(), who, what: `Intentó firmar el cupo del pago ${pago.entrega.folio}, que ella misma asignó. No se permitió` }, ...current.log],
+    }));
+    return false;
+  }
   update((current) =>
     applyKeys(
       current,
@@ -69,15 +79,16 @@ export function aprobarCupo(pago: Pago, who: string) {
         },
       },
       {},
-      { who, what: `Aprobó el cupo del pago ${pago.entrega.folio}` },
+      { who, what: `Aprobó el cupo del pago ${pago.entrega.folio}${pago.asignacion.assignedBy ? `, que había asignado ${pago.asignacion.assignedBy}` : ""}` },
     ),
   );
   void girarSiListo(pago.entrega.id);
+  return true;
 }
 
 /**
- * Asigna una convocatoria a una oferta: crea la asignación con dos entregas (una si es pequeña), gira la
- * llave de Cupo y deja Datos y Recibido esperando.
+ * Asigna una convocatoria a una oferta: crea la asignación con dos entregas (una si es pequeña). La llave de Cupo
+ * queda esperando la firma del ordenador del gasto, que es otra cuenta; Datos y Recibido también esperan.
  */
 export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, oferta: OfertaVista, who: string, motivo?: string): Asignacion | null {
   const necesidad = convocatoria.necesidadVista;
@@ -88,6 +99,7 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
   if (!rubro || rubro.blocked || oferta.amount > rubro.free) return null;
   if (buyer && oferta.amount > buyer.balance) return null;
   const parts = oferta.qty >= 1000 ? 2 : 1;
+  const usados = new Set(allPagos(readDemo()).flatMap((pago) => (pago.entrega.code ? [pago.entrega.code] : [])));
   const { seq, folio } = nextFolio(view);
   const id = `${convocatoria.id}-asignada`;
   const asignacion: Asignacion & { emergencia: EmergenciaId } = {
@@ -104,7 +116,9 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
     unit: convocatoria.unit,
     unitPrice: oferta.unitPrice,
     date: HOY,
+    assignedBy: who,
     entregas: Array.from({ length: parts }, (_, index) => {
+      // `usados` se va llenando: dos entregas de la misma asignación nunca comparten código.
       const qty = index === parts - 1 ? oferta.qty - Math.floor(oferta.qty / parts) * (parts - 1) : Math.floor(oferta.qty / parts);
       return {
         id: `${id}-${index + 1}`,
@@ -112,14 +126,15 @@ export function asignarOferta(view: Vista, convocatoria: ConvocatoriaVista, ofer
         n: index + 1,
         qty,
         amount: (qty * oferta.unitPrice) / 1e6,
-        code: String(5000 + ((seq + index) * 37) % 4000),
+        code: nuevoCodigo(usados),
         keys: {
           cupo: {
-            state: "girada",
+            state: "espera",
             checks: [
               ok("Había cupo en el rubro", "Cupo dinámico"),
-              ok(`${who} aprobó la asignación hoy`, "Firma del ordenador del gasto"),
+              ok(`${who} eligió la oferta hoy`, "Comparación de ofertas"),
               ...(motivo ? [ok(`Justificó la asignación: ${motivo}`, "Comparación de ofertas")] : []),
+              { text: "Falta la firma del ordenador del gasto, que es otra persona", source: "Quien asigna no aprueba", state: "espera" },
             ],
           },
           datos: { state: "espera", checks: [ok("Proveedor validado", "RUES, DIAN y SECOP"), { text: "La factura electrónica no ha llegado", state: "espera" }] },
@@ -229,6 +244,26 @@ export function decidir(pago: Pago, outcome: "liberado" | "rechazado", raw: stri
     applyKeys(current, pago, freed, { decision: { outcome, by: who, date: HOY, note } }, { who, what: `Liberó el pago ${pago.entrega.folio}: ${note}` }),
   );
   void girarSiListo(pago.entrega.id);
+}
+
+/** Cuántos números tiene un código nuevo. Los de los datos de ejemplo tienen cuatro. */
+export const CODIGO_DIGITOS = 6;
+/** Cuántos códigos equivocados se aceptan antes de bloquear la confirmación. */
+export const CODIGO_INTENTOS = 3;
+
+/**
+ * Un código de recibido nuevo: seis números al azar (no salen de una fórmula ni del folio, así que conocer un
+ * código no sirve para adivinar el siguiente) y que no esté en uso. Lo anota en `usados`.
+ */
+export function nuevoCodigo(usados: Set<string>): string {
+  for (;;) {
+    const azar = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(azar);
+    const code = String(azar[0] % 10 ** CODIGO_DIGITOS).padStart(CODIGO_DIGITOS, "0");
+    if (usados.has(code)) continue;
+    usados.add(code);
+    return code;
+  }
 }
 
 /** Busca un pago por el código del SMS en todas las emergencias. */

@@ -86,7 +86,7 @@ export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider
     soltar();
   };
   const simular = () => {
-    setResultado(inscribir(borrador, emergencia));
+    setResultado(inscribir(borrador, emergencia, providersOf(demo)));
     setRonda((n) => n + 1);
   };
   const revisar = async () => {
@@ -112,7 +112,7 @@ export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider
       setAviso("Las fuentes oficiales no están disponibles aquí: esta revisión usa datos simulados.");
       return simular();
     }
-    const real = inscribirReal(borrador, emergencia, consulta.respuestas, consulta.repUsado);
+    const real = inscribirReal(borrador, emergencia, consulta.respuestas, consulta.repUsado, providersOf(demo));
     // La razón social y la fecha del RUES mandan sobre las escritas a mano.
     setBorrador((current) => ({ ...current, name: real.provider.name, founded: real.provider.founded }));
     setResultado(real);

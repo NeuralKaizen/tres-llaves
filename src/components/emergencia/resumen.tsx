@@ -73,11 +73,16 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
             </div>
           </Rise>
           <Rise when="mount" delay={0.6}>
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link href={`${base}/mapa`} className={button({ variant: "outlineLight" })}>
                 <MapPin className="size-4" aria-hidden />
                 Ver el mapa de los {emergencia.municipios.length} municipios
               </Link>
+              {emergencia.id === "terremoto-2026" ? (
+                <Link href={`${base}/prueba`} className={button({ variant: "outlineLight" })}>
+                  ¿Y si Tres Llaves hubiera existido?
+                </Link>
+              ) : null}
             </div>
           </Rise>
         </section>

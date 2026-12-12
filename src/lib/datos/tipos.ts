@@ -122,6 +122,8 @@ export interface Asignacion {
   unitPrice: number;
   /** Cuándo quien compra aprobó la asignación. */
   date: string;
+  /** Quién eligió la oferta. No puede ser quien firme el cupo. Solo en las asignaciones hechas en la demo. */
+  assignedBy?: string;
   entregas: Entrega[];
 }
 

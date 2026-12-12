@@ -371,7 +371,7 @@ export function PagoPublico({ id, folio }: { id: EmergenciaId; folio: string }) 
         lead="Ningún peso se gira sin las tres. Cada revisión dice contra qué fuente se hizo."
       >
         <Llaves pago={pago} />
-        <p className="mt-10 text-[13.5px] text-niebla">La DIAN, el RUES y la revisión con IA (Jev) son simulados en esta demo.</p>
+        <p className="mt-10 text-[13.5px] text-niebla">En los datos de ejemplo, la DIAN y el RUES son simulados. Jev no es un modelo de IA: es una comparación de palabras, también simulada.</p>
       </Capitulo>
 
       <GiroPublico pago={pago} />

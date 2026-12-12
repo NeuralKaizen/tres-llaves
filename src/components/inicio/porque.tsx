@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import { CountUp, Rise, WordReveal } from "@/components/motion/reveal";
-import { container } from "@/lib/ui";
+import { button, container } from "@/lib/ui";
 
 const HECHOS = [
   {
@@ -45,6 +47,16 @@ export function Porque() {
             </li>
           ))}
         </ol>
+        <Rise delay={0.2}>
+          <div className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t border-white/15 pt-10">
+            <p className="max-w-[38rem] text-[18px] leading-relaxed text-white/85">
+              ¿Y si Tres Llaves hubiera existido el día del terremoto? Pasamos los contratos reales que publica SECOP por las mismas reglas de esta plataforma.
+            </p>
+            <Link href="/emergencias/terremoto-2026/prueba" className={button({ variant: "light", size: "lg" })}>
+              Ver la prueba con los contratos reales
+            </Link>
+          </div>
+        </Rise>
         <p className="mt-14 text-[13.5px] text-white/40">Cifras del reto «Gasto de la emergencia con control previo», GovTech Hackathon 2026.</p>
       </div>
     </section>

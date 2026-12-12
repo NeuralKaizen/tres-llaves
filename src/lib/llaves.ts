@@ -73,6 +73,22 @@ export function topes(total: number, pcts: Record<RubroId, number>, rubros: Rubr
   }
 }
 
+/** Lo que le toca a un rubro por su porcentaje del total comprometido, sin el piso de lo ya asignado. */
+export function parteDe(total: number, pcts: Record<RubroId, number>, id: RubroId): number {
+  const weight = RUBRO_IDS.reduce((sum, rubro) => sum + (pcts[rubro] ?? 0), 0);
+  return weight > 0 ? (total * (pcts[id] ?? 0)) / weight : 0;
+}
+
+/**
+ * Cuánto de lo ya asignado en un rubro queda por encima de su parte. Solo pasa cuando sale plata de la caja o al
+ * rubro le quitan puntos después de haber asignado: lo asignado no se deshace, así que el tope se queda en lo
+ * asignado, el rubro no admite más compras y los demás rubros ceden esa diferencia.
+ */
+export function sobreTope(total: number, pcts: Record<RubroId, number>, rubro: RubroLoad): number {
+  const over = rubro.assigned - parteDe(total, pcts, rubro.id);
+  return over >= 0.05 ? over : 0;
+}
+
 /** Un rubro sin al menos un millón libre ya no admite asignaciones. */
 export const isBlocked = (tope: number, assigned: number) => tope - assigned < 1;
 
@@ -95,7 +111,19 @@ export interface Provider {
   fuente?: "croma" | "simulado";
   /** Solo si se consultó en fuentes oficiales: el monto máximo que su trayectoria permite, en millones, y por qué. */
   trayectoria?: { cap: number; razon: string };
+  /** El representante legal según el RUES (dato público). Sirve para saber si dos empresas son del mismo dueño. */
+  rep?: { nombre: string; doc: string };
 }
+
+const soloDigitos = (value: string) => value.replace(/\D/g, "");
+
+/** Dos empresas distintas con el mismo representante legal: para el tope cuentan como una sola. */
+export const mismoDueno = (a: Pick<Provider, "nit" | "rep">, b: Pick<Provider, "nit" | "rep">) =>
+  a.nit !== b.nit && Boolean(a.rep?.doc) && soloDigitos(a.rep?.doc ?? "") === soloDigitos(b.rep?.doc ?? "");
+
+/** Las otras empresas inscritas que comparten representante legal con esta. */
+export const delMismoDueno = <T extends Pick<Provider, "nit" | "rep">>(provider: Pick<Provider, "nit" | "rep">, providers: T[]): T[] =>
+  providers.filter((item) => mismoDueno(provider, item));
 
 export const BANDS = [
   { to: 30, cap: 4000, label: "Primeros 30 días" },

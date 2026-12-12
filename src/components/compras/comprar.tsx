@@ -49,6 +49,18 @@ export function Comprar() {
     requestAnimationFrame(() => document.getElementById("formulario")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  if (account.firma) {
+    return (
+      <>
+        <PageIntro title="Publica lo que vas a comprar" lead="Esta cuenta firma el cupo y no compra: quien asigna y quien aprueba son dos personas distintas." />
+        <div className="py-16">
+          <Empty title="El ordenador del gasto no publica ni asigna" action={<LinkButton href="/compras">Ver lo que espera tu firma</LinkButton>}>
+            Para publicar una convocatoria entra con la cuenta de compras de la misma entidad.
+          </Empty>
+        </div>
+      </>
+    );
+  }
   if (closed) {
     return (
       <>

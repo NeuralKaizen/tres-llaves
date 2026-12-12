@@ -86,6 +86,17 @@ Búsqueda en los contratos. Parámetros:
 
 Responde `{ total, contratos }`. Cada contrato trae su `url` a SECOP para que la gente lo vea en la fuente.
 
+
+### `GET /api/publico/prueba`
+
+«¿Y si hubiera existido?»: los contratos reales del terremoto pasados por las reglas de Tres Llaves que se pueden comprobar con datos públicos. La calcula `prueba()` en `src/lib/publico/prueba.ts` con los mismos umbrales de la demo (`src/lib/motor/mesa.ts` y `src/lib/motor/perfil.ts`); la página es `/emergencias/terremoto-2026/prueba`.
+
+- `frenado`: contratos que superan el tope por trayectoria del proveedor (tres veces su mayor contrato previo con el Estado, o el mínimo si no tenía ninguno). Solo se aplica a los proveedores de `src/data/publico/trayectoria.json`.
+- `justificacion`: contratación directa y compras partidas (la misma entidad al mismo proveedor, tres veces o más en siete días), sin contar lo ya frenado.
+- `concentracion` y `noSePuede`: la regla que no se activó y las que SECOP no deja probar.
+
+`trayectoria.json` guarda lo consultado en Croma el 12 de diciembre de 2026 (18 llamadas): por cada proveedor, cuántos contratos tenía en SECOP hasta el 9 de agosto de 2026 y cuál fue el mayor (`secop/contracts-search` con `provider_document`, `to_date` y `sort: value_desc`), y para cuatro de ellos la matrícula en RUES. El criterio está en el propio archivo: los 12 proveedores con más valor en contratación directa y 2 de NIT reciente. Si la foto cambia y entra otro proveedor entre los 12, la página lo lista como «sin consultar» hasta que se agregue aquí.
+
 ## Desde el código
 
 En componentes de servidor y rutas se puede leer la foto directo, sin pasar por HTTP:

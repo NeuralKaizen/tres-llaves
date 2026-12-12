@@ -4,13 +4,14 @@
 // cualquier NIT cuando Croma no está disponible, se revisan con datos simulados (`inscribir`): el resultado sale
 // de lo que se escribe y de los dígitos del NIT, siempre el mismo para el mismo NIT.
 
-import { HOY, type Emergencia } from "@/lib/datos";
+import { HOY, REP_DE_EJEMPLO, type Emergencia } from "@/lib/datos";
 import {
   addDays,
   BANDS,
   capDelTiempo,
   capFor,
   daysBetween,
+  delMismoDueno,
   dateLong,
   money,
   NEW_COMPANY_CAP,
@@ -32,6 +33,8 @@ export interface Borrador {
   rubros: RubroId[];
   /** Fecha de constitución, AAAA-MM-DD. */
   founded: string;
+  /** El representante legal que devolvería el RUES. Solo en las empresas inventadas de la demo. */
+  rep?: { nombre: string; doc: string };
 }
 
 export const BORRADOR_VACIO: Borrador = { nit: "", name: "", sells: "", rubros: [], founded: "" };
@@ -112,6 +115,7 @@ export const EJEMPLOS_INSCRIPCION: EjemploInscripcion[] = [
       sells: "Carpas familiares y colchonetas",
       rubros: ["albergue"],
       founded: addDays(HOY, -7),
+      rep: REP_DE_EJEMPLO,
     },
   },
   // Dos NIT reales, que se consultan en vivo. La razón social y la fecha de constitución las trae el RUES.
@@ -183,6 +187,23 @@ function edad(founded: string, start: string, desastre: string): string {
   return `${days} días antes ${deDesastre(desastre)}`;
 }
 
+/**
+ * El cruce de dueños: si el representante legal ya lo es de otra empresa inscrita, se avisa y el tope se cuenta
+ * entre las dos (`providerRoom`). No rechaza: tener dos empresas es legal; repartirse un tope entre ellas, no.
+ */
+export function cruceDeDueno(provider: Pick<Provider, "nit" | "rep">, inscritos: Provider[], source: string): Check[] {
+  const otras = delMismoDueno(provider, inscritos);
+  if (otras.length === 0) return [];
+  const nombres = otras.map((item) => item.name).join(" y ");
+  return [
+    {
+      text: `Su representante legal también lo es de ${nombres}, ya ${otras.length === 1 ? "inscrita" : "inscritas"}: para el tope cuentan como una sola empresa`,
+      source,
+      state: "espera",
+    },
+  ];
+}
+
 export interface Resultado {
   provider: Provider;
   cap: number;
@@ -201,7 +222,7 @@ export interface Resultado {
  * constituyó frente al desastre), DIAN (RUT al día y su actividad), Procuraduría y Contraloría, y Jev.
  * Si se creó después del desastre o lo que vende no cuadra con su actividad, queda en revisión.
  */
-export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY): Resultado {
+export function inscribir(borrador: Borrador, emergencia: Emergencia, inscritos: Provider[] = [], hoy = HOY): Resultado {
   const seed = semilla(borrador.nit);
   const desastre = desastreDe(emergencia);
   const nueva = borrador.founded >= emergencia.start;
@@ -229,6 +250,7 @@ export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY)
     { text: `RUT activo y al día. Actividad registrada: ${actividad.charAt(0).toLowerCase()}${actividad.slice(1)}`, source: "DIAN (simulado)", state: "girada" },
     { text: "Sin multas, sanciones ni fallos fiscales", source: "Procuraduría y Contraloría (simulado)", state: "girada" },
     { text: `¿Lo que vende tiene relación con su actividad? ${jev} % sí`, source: "Jev", state: jev >= 50 ? "girada" : "frenada" },
+    ...cruceDeDueno({ nit: formatNit(borrador.nit), rep: borrador.rep }, inscritos, "RUES (simulado)"),
   ];
 
   const status: ProviderStatus = checks.some((check) => check.state === "frenada") ? "revision" : "validado";
@@ -242,6 +264,7 @@ export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY)
     status,
     checks,
     fuente: "simulado",
+    rep: borrador.rep,
   };
   const { cap } = capFor(provider, emergencia.start);
   return { provider, cap, rule: reglaEnPalabras(provider, emergencia), nueva, jev };
@@ -252,7 +275,14 @@ export function inscribir(borrador: Borrador, emergencia: Emergencia, hoy = HOY)
  * RUES mandan sobre las escritas a mano. Rojo en cualquier fuente rechaza; amarillo deja en revisión. El tope es
  * el menor entre la regla del tiempo y lo que su trayectoria en SECOP permite.
  */
-export function inscribirReal(borrador: Borrador, emergencia: Emergencia, respuestas: Respuestas, repUsado: Representante | null, hoy = HOY): Resultado {
+export function inscribirReal(
+  borrador: Borrador,
+  emergencia: Emergencia,
+  respuestas: Respuestas,
+  repUsado: Representante | null,
+  inscritos: Provider[] = [],
+  hoy = HOY,
+): Resultado {
   const nit = digitsOf(borrador.nit).slice(0, 9);
   const perfil = perfilDesdeCroma(respuestas, { nit, rubros: borrador.rubros, start: emergencia.start, desastre: desastreDe(emergencia), repUsado });
   // Sin fecha del RUES ni escrita, se toma el día de hoy: queda como creada después del desastre, lo más prudente.
@@ -268,7 +298,9 @@ export function inscribirReal(borrador: Borrador, emergencia: Emergencia, respue
     checks: perfil.checks,
     fuente: "croma",
     trayectoria: perfil.trayectoria,
+    rep: perfil.representante ? { nombre: perfil.representante.nombre, doc: `${perfil.representante.tipo} ${perfil.representante.doc}` } : undefined,
   };
+  provider.checks = [...provider.checks, ...cruceDeDueno(provider, inscritos, "RUES")];
   const { cap } = capFor(provider, emergencia.start);
   return { provider, cap, rule: reglaEnPalabras(provider, emergencia), nueva: founded >= emergencia.start, representante: perfil.representante };
 }
