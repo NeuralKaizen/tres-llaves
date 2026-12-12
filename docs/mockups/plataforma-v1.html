@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres Llaves: mockup preliminar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bosque-950: #062724;
+  --bosque-900: #0a3833;
+  --bosque-800: #0e4a44;
+  --bosque-700: #145c54;
+  --bosque-600: #1b6f65;
+  --bosque-200: #bfd8d3;
+  --bosque-100: #dcebe8;
+  --bosque-50: #eef5f3;
+  --maiz-400: #f2b544;
+  --maiz-100: #fbedcd;
+  --maiz-50: #fdf7ea;
+  --maiz-800: #7a520b;
+  --papel: #f3f5f4;
+  --tinta: #102d29;
+  --niebla: #5d706c;
+  --linea: #dde4e2;
+  --alerta: #c4473a;
+  --alerta-50: #fbeceb;
+  --salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--papel);
+  color: var(--tinta);
+  font: 16px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--maiz-400); outline-offset: 3px; }
+dd, .num, .frase, .rubro-dato, .rc-dato { font-variant-numeric: tabular-nums; }
+.marco { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+
+/* Barra superior */
+.barra {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(243, 245, 244, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--linea);
+}
+.barra-in {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  height: 72px;
+}
+.marca {
+  display: flex; align-items: center; gap: 10px; justify-self: start;
+  font: 600 20px/1 var(--display); letter-spacing: -0.03em;
+  color: var(--bosque-950); text-decoration: none;
+}
+.marca-icono {
+  width: 34px; height: 34px; border-radius: 11px;
+  background: var(--bosque-950); color: var(--maiz-400);
+  display: grid; place-items: center;
+}
+.marca-icono svg { width: 22px; height: 22px; transform: rotate(-45deg); }
+.roles {
+  display: flex; gap: 4px; padding: 4px;
+  border-radius: 999px; background: #fff; border: 1px solid var(--linea);
+}
+.roles button {
+  position: relative; border: 0; background: none;
+  padding: 9px 20px; border-radius: 999px;
+  font-weight: 600; font-size: 15px; color: var(--niebla);
+  transition: background 0.25s, color 0.25s;
+}
+.roles button:hover { color: var(--bosque-950); }
+.roles button[aria-selected="true"] { background: var(--bosque-950); color: #fff; }
+.aviso {
+  position: absolute; top: 7px; right: 9px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--maiz-400); box-shadow: 0 0 0 3px #fff;
+}
+.aviso[hidden] { display: none; }
+.emergencia {
+  justify-self: end; display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: var(--niebla);
+}
+.punto {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--alerta); box-shadow: 0 0 0 4px rgba(196, 71, 58, 0.15);
+}
+
+.guia {
+  margin-top: 20px; padding: 14px 18px; border-radius: 16px;
+  background: var(--maiz-50); border: 1px solid var(--maiz-100);
+  color: var(--maiz-800); font-size: 14.5px;
+}
+
+/* Vistas */
+.vista { padding: 36px 0 72px; }
+.vista[hidden] { display: none; }
+.encabezado {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 40px; align-items: end; margin-bottom: 28px;
+}
+.sobre { font-size: 15px; font-weight: 600; color: var(--bosque-700); margin-bottom: 10px; }
+h1 {
+  font: 600 clamp(36px, 4.4vw, 58px)/1.02 var(--display);
+  letter-spacing: -0.045em; color: var(--bosque-950); max-width: 20ch;
+  text-wrap: balance;
+}
+.bajada { margin-top: 14px; font-size: 18px; color: var(--niebla); max-width: 58ch; }
+.cifras { display: flex; gap: 10px; }
+.cifras > div {
+  background: #fff; border: 1px solid var(--linea);
+  border-radius: 20px; padding: 14px 18px; min-width: 148px;
+}
+.cifras dt { font-size: 13.5px; color: var(--niebla); }
+.cifras dd { font: 600 24px/1.2 var(--display); letter-spacing: -0.03em; margin-top: 2px; }
+
+.hoja { background: #fff; border: 1px solid var(--linea); border-radius: 28px; padding: 28px; }
+.hoja h2 { font: 600 24px/1.15 var(--display); letter-spacing: -0.03em; color: var(--bosque-950); }
+.hoja-sub { color: var(--niebla); font-size: 15px; margin-top: 6px; max-width: 62ch; }
+
+/* Estado: cupos */
+.grid-cupos { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.mover { margin: 22px 0 6px; padding: 18px 22px 16px; border-radius: 20px; background: var(--bosque-50); }
+.mover-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.mover label { font-weight: 600; }
+.mover output { font: 600 19px/1 var(--display); letter-spacing: -0.02em; color: var(--bosque-800); }
+.mover input[type="range"] { width: 100%; margin: 14px 0 4px; accent-color: var(--bosque-800); height: 22px; }
+.mover-esc { display: flex; justify-content: space-between; font-size: 13px; color: var(--niebla); }
+.mover-resumen { margin-top: 10px; font-size: 14.5px; min-height: 22px; }
+
+.rubros { margin-top: 10px; }
+.rubro {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) 200px;
+  gap: 22px; align-items: center; padding: 16px 0;
+  border-top: 1px solid var(--linea);
+}
+.rubro:first-child { border-top: 0; }
+.rubro-nombre strong, .rc strong { display: block; font-weight: 600; }
+.rubro-nombre small, .rc small { color: var(--niebla); font-size: 13px; }
+.pista-r { position: relative; height: 14px; border-radius: 999px; background: var(--papel); }
+.tope, .comp {
+  position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px;
+  transition: width 0.55s var(--salida);
+}
+.tope { background: var(--bosque-100); }
+.tope::after {
+  content: ""; position: absolute; right: -1px; top: -5px; bottom: -5px;
+  width: 2px; border-radius: 2px; background: var(--bosque-950);
+}
+.comp { background: var(--bosque-800); }
+.rubro.bloq .comp { background: var(--bosque-950); }
+.rubro-dato { text-align: right; }
+.rubro-dato strong { display: block; font-weight: 600; }
+.rubro-dato small { color: var(--niebla); font-size: 13px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+}
+.chip svg { width: 14px; height: 14px; }
+.chip.bloq { background: var(--maiz-100); color: var(--maiz-800); }
+.delta { font-weight: 600; margin-left: 6px; }
+.delta.mas { color: var(--bosque-600); }
+.delta.menos { color: var(--alerta); }
+.regla {
+  margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--linea);
+  font-size: 14px; color: var(--niebla);
+}
+
+/* Estado: casos por revisar */
+.revisar h2 { display: flex; align-items: center; gap: 10px; }
+.cuenta {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px;
+  border-radius: 999px; background: var(--alerta); color: #fff;
+  font: 600 14px/1 var(--sans); letter-spacing: 0;
+}
+.caso { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--linea); margin-top: 12px; }
+.caso-tipo { font-size: 13.5px; font-weight: 600; color: var(--alerta); }
+.caso h3 { font: 600 16px/1.3 var(--sans); margin-top: 3px; }
+.caso p { font-size: 14px; color: var(--niebla); margin-top: 4px; }
+.caso .jev {
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--linea);
+  font-size: 13.5px; color: var(--bosque-700); font-weight: 500;
+}
+.caso-nuevo { animation: entra 0.6s var(--salida) both; }
+
+/* Estado: contratos y la caja */
+.grid-contratos { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; margin-top: 20px; align-items: start; }
+.contratos h2 { font: 600 22px/1.15 var(--display); letter-spacing: -0.03em; color: var(--bosque-950); margin: 6px 0 4px; }
+.contrato {
+  padding: 16px 18px; border-radius: 20px; background: #fff;
+  border: 1px solid var(--linea); margin-top: 10px;
+}
+.contrato[aria-current="true"] { border-color: var(--bosque-950); box-shadow: inset 0 0 0 1px var(--bosque-950); }
+.contrato strong { display: block; font-weight: 600; line-height: 1.3; }
+.contrato small { display: block; color: var(--niebla); font-size: 13.5px; margin-top: 2px; }
+.contrato .estado-c { margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--bosque-700); }
+.contrato .estado-c.no { color: var(--alerta); }
+
+.caja {
+  background: var(--bosque-950); color: #fff;
+  border-radius: 32px; padding: 32px;
+}
+.caja-cab { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+.caja-prov { color: var(--bosque-200); font-size: 14.5px; }
+.caja h2 { font: 600 34px/1.05 var(--display); letter-spacing: -0.04em; margin-top: 6px; }
+.caja-desc { color: rgba(255, 255, 255, 0.66); margin-top: 8px; font-size: 15px; }
+.caja dl { display: flex; gap: 28px; text-align: right; flex-shrink: 0; }
+.caja dt { font-size: 13px; color: var(--bosque-200); }
+.caja dd { font: 600 24px/1.2 var(--display); letter-spacing: -0.03em; }
+.entregas {
+  display: inline-flex; gap: 4px; margin-top: 28px; padding: 5px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.07);
+}
+.entregas button {
+  border: 0; background: none; color: rgba(255, 255, 255, 0.72);
+  padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 14.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.entregas button:hover { color: #fff; }
+.entregas button[aria-selected="true"] { background: #fff; color: var(--bosque-950); }
+.e-punto { width: 8px; height: 8px; border-radius: 50%; }
+.e-punto.ok { background: var(--maiz-400); }
+.e-punto.espera { box-shadow: inset 0 0 0 1.5px currentColor; }
+.e-punto.no { background: var(--alerta); }
+.entrega-titulo { margin-top: 24px; font-size: 15px; color: rgba(255, 255, 255, 0.7); }
+.llaves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.llave {
+  --d: calc(var(--i) * 260ms);
+  padding: 22px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: background 0.5s var(--d), border-color 0.5s var(--d);
+}
+.cerradura {
+  width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px dashed rgba(255, 255, 255, 0.3); color: rgba(255, 255, 255, 0.42);
+  transition: border-color 0.5s var(--d), color 0.5s var(--d), box-shadow 0.6s var(--d);
+}
+.llave-svg { width: 50px; height: 50px; transition: transform 0.75s var(--salida) var(--d); }
+.llave.ok { background: rgba(242, 181, 68, 0.07); border-color: rgba(242, 181, 68, 0.28); }
+.llave.ok .cerradura {
+  border: 1.5px solid var(--maiz-400); color: var(--maiz-400);
+  box-shadow: 0 0 0 9px rgba(242, 181, 68, 0.1);
+}
+.llave.ok .llave-svg { transform: rotate(90deg); }
+.llave.no { background: rgba(196, 71, 58, 0.12); border-color: rgba(196, 71, 58, 0.5); }
+.llave.no .cerradura { border: 1.5px solid var(--alerta); color: #ff9c90; }
+.llave h3 { font: 600 21px/1.1 var(--display); letter-spacing: -0.02em; margin-top: 18px; }
+.llave-que { font-size: 14px; color: rgba(255, 255, 255, 0.58); margin-top: 2px; }
+.razones { margin-top: 12px; display: grid; gap: 6px; font-size: 14.5px; color: rgba(255, 255, 255, 0.86); }
+.llave.no .razones { color: #ffd2cc; }
+.razones li { padding-left: 15px; position: relative; }
+.razones li::before {
+  content: ""; position: absolute; left: 0; top: 0.62em;
+  width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.55;
+}
+.veredicto {
+  margin-top: 16px; padding: 16px 20px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  font-size: 16px; font-weight: 500;
+  animation: entra 0.5s var(--salida) 0.85s both;
+}
+.veredicto.ok { background: var(--maiz-400); color: var(--bosque-950); }
+.veredicto.no { background: rgba(196, 71, 58, 0.22); }
+.veredicto .btn { flex-shrink: 0; }
+
+/* Botones */
+.btn {
+  border: 0; padding: 11px 20px; border-radius: 999px;
+  font-weight: 600; font-size: 15px; background: var(--bosque-950); color: #fff;
+  transition: transform 0.2s var(--salida), background 0.2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn.claro { background: #fff; color: var(--bosque-950); border: 1px solid var(--linea); }
+.btn.maiz { background: var(--maiz-400); color: var(--bosque-950); }
+.btn.blanco { background: #fff; color: var(--bosque-950); }
+
+/* Proveedor */
+.sello {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px 10px 12px; border-radius: 999px;
+  background: var(--bosque-950); color: #fff; font-weight: 600; font-size: 15px;
+}
+.sello svg { width: 18px; height: 18px; color: var(--maiz-400); }
+.sello-fecha { display: block; margin-top: 8px; font-size: 13.5px; color: var(--niebla); text-align: right; }
+.grid-prov { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 20px; align-items: start; }
+.checks { margin-top: 14px; }
+.checks li {
+  display: grid; grid-template-columns: 30px 1fr; gap: 14px;
+  padding: 14px 0; border-top: 1px solid var(--linea);
+}
+.check-ic {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--bosque-50); color: var(--bosque-700); display: grid; place-items: center;
+}
+.check-ic svg { width: 16px; height: 16px; }
+.checks strong { display: block; font-weight: 600; }
+.checks span { color: var(--niebla); font-size: 14.5px; }
+.fuente { display: block; font-size: 13px; color: var(--bosque-600); margin-top: 3px; font-weight: 600; }
+.linea-entregas { margin-top: 10px; }
+.linea-entregas li {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 16px; padding: 18px 0; border-top: 1px solid var(--linea); align-items: start;
+}
+.n-entrega {
+  width: 44px; height: 44px; border-radius: 14px; background: var(--papel);
+  display: grid; place-items: center; font: 600 18px/1 var(--display); color: var(--bosque-950);
+}
+.linea-entregas strong { font-weight: 600; }
+.linea-entregas p { color: var(--niebla); font-size: 14.5px; margin-top: 2px; max-width: 54ch; }
+.linea-entregas li.no p { color: var(--alerta); }
+.mini-llaves { display: flex; gap: 6px; padding-top: 4px; }
+.mini {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px dashed var(--bosque-200); color: var(--bosque-200);
+}
+.mini svg { width: 19px; height: 19px; }
+.mini.ok { border: 1.5px solid var(--maiz-400); color: var(--maiz-800); background: var(--maiz-50); }
+.mini.ok svg { transform: rotate(90deg); }
+.mini.no { border: 1.5px solid var(--alerta); color: var(--alerta); background: var(--alerta-50); }
+.acciones { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.zona {
+  margin-top: 20px; border: 1.5px dashed var(--bosque-200); border-radius: 24px;
+  padding: 26px 28px; background: var(--bosque-50);
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 20px; align-items: center;
+}
+.zona-ic {
+  width: 52px; height: 52px; border-radius: 16px; background: #fff; color: var(--bosque-700);
+  display: grid; place-items: center;
+}
+.zona-ic svg { width: 26px; height: 26px; }
+.zona h3 { font: 600 20px/1.2 var(--display); letter-spacing: -0.02em; color: var(--bosque-950); }
+.zona p { color: var(--niebla); font-size: 14.5px; margin-top: 2px; }
+
+/* Ciudadanía */
+.grid-ciu { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: start; }
+.municipio { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.municipio label { font-weight: 600; color: var(--bosque-700); }
+.municipio select {
+  appearance: none; -webkit-appearance: none;
+  padding: 10px 42px 10px 18px; border-radius: 999px; border: 1px solid var(--linea);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23102d29' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;
+  font-weight: 600;
+}
+.frase {
+  font: 600 clamp(34px, 4vw, 54px)/1.06 var(--display);
+  letter-spacing: -0.04em; color: var(--bosque-950); max-width: 21ch;
+  text-wrap: balance;
+}
+.rubros-ciu { margin-top: 28px; padding: 6px 28px; }
+.rc {
+  display: grid; grid-template-columns: 140px minmax(0, 1fr) 170px;
+  gap: 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--linea);
+}
+.rc:first-child { border-top: 0; }
+.rc .tope { background: var(--bosque-100); }
+.rc .tope::after { display: none; }
+.rc .comp { background: var(--maiz-400); }
+.rc-dato { text-align: right; font-size: 14.5px; }
+.rc-dato strong { display: inline; }
+.leyenda { display: flex; gap: 18px; margin-top: 14px; font-size: 13.5px; color: var(--niebla); }
+.leyenda span { display: inline-flex; align-items: center; gap: 7px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.conf { margin-top: 16px; color: var(--niebla); }
+.tercera {
+  position: sticky; top: 96px;
+  background: var(--bosque-950); color: #fff; border-radius: 32px; padding: 30px;
+}
+.tercera-llave {
+  width: 72px; height: 72px; border-radius: 50%; border: 1.5px solid var(--maiz-400);
+  color: var(--maiz-400); display: grid; place-items: center;
+  box-shadow: 0 0 0 9px rgba(242, 181, 68, 0.1);
+}
+.tercera-llave .llave-svg { width: 42px; height: 42px; }
+.tercera.girada .tercera-llave .llave-svg { transform: rotate(90deg); }
+.tercera h2 { font: 600 32px/1.04 var(--display); letter-spacing: -0.04em; margin-top: 22px; }
+.tercera > p { color: rgba(255, 255, 255, 0.72); margin-top: 10px; font-size: 15.5px; }
+.tercera form { margin-top: 22px; display: grid; gap: 14px; }
+.tercera label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
+.tercera input, .tercera textarea {
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px; padding: 12px 14px; color: #fff; resize: none;
+}
+.tercera input::placeholder, .tercera textarea::placeholder { color: rgba(255, 255, 255, 0.35); }
+.tercera input { font: 600 24px/1 var(--display); letter-spacing: 0.22em; width: 8ch; }
+.tercera .btn { justify-self: start; margin-top: 2px; }
+.resultado { padding: 14px 16px; border-radius: 14px; background: rgba(242, 181, 68, 0.15); color: #fde7b6; font-size: 14.5px; }
+.resultado:empty { display: none; }
+.resultado.error { background: rgba(196, 71, 58, 0.24); color: #ffc9c2; }
+.sms { font-size: 13.5px; color: rgba(255, 255, 255, 0.6); margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.pista { font-size: 13.5px; color: var(--maiz-400); margin-top: 8px; }
+
+.pie { padding: 28px 0 40px; border-top: 1px solid var(--linea); font-size: 13.5px; color: var(--niebla); }
+
+@keyframes entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 1080px) {
+  .grid-cupos, .grid-contratos, .grid-prov, .grid-ciu { grid-template-columns: minmax(0, 1fr); }
+  .encabezado { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .tercera { position: static; }
+  .emergencia { display: none; }
+  .barra-in { grid-template-columns: auto 1fr; }
+  .roles { justify-self: end; }
+}
+@media (max-width: 720px) {
+  .marco { padding: 0 18px; }
+  .barra-in { grid-template-columns: minmax(0, 1fr); height: auto; padding: 12px 0; gap: 10px; }
+  .roles { justify-self: start; }
+  .rubro, .rc { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .rubro-dato, .rc-dato { text-align: left; }
+  .llaves { grid-template-columns: minmax(0, 1fr); }
+  .caja-cab { flex-direction: column; }
+  .caja dl { text-align: left; }
+  .entregas { flex-wrap: wrap; border-radius: 20px; }
+  .cifras { flex-wrap: wrap; }
+  .zona { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="marco barra-in">
+    <a class="marca" href="#estado">
+      <span class="marca-icono" data-llave></span>
+      Tres Llaves
+    </a>
+    <nav class="roles" role="tablist" aria-label="Elige una puerta">
+      <button role="tab" data-rol="estado" aria-controls="v-estado">Estado<span class="aviso" hidden></span></button>
+      <button role="tab" data-rol="proveedor" aria-controls="v-proveedor">Proveedor</button>
+      <button role="tab" data-rol="ciudadania" aria-controls="v-ciudadania">Ciudadanía</button>
+    </nav>
+    <p class="emergencia"><span class="punto"></span>Terremoto en Chocó, 10 de agosto de 2026</p>
+  </div>
+</header>
+
+<div class="marco">
+  <p class="guia">Mockup preliminar con datos y nombres de ejemplo. Para probarlo: en Estado, mueve el presupuesto. En Ciudadanía, confirma la entrega con el código 4821 y vuelve a Estado para ver girar la tercera llave.</p>
+</div>
+
+<!-- ================= ESTADO ================= -->
+<main class="marco vista" id="v-estado" role="tabpanel" hidden>
+  <div class="encabezado">
+    <div>
+      <p class="sobre">Fondo de la emergencia</p>
+      <h1><span id="e-fondo" class="num">$48.000 M</span> para el terremoto en Chocó</h1>
+      <p class="bajada">Ningún pago sale sin sus tres llaves: el cupo del Estado, los datos limpios y la confirmación de quien recibió.</p>
+    </div>
+    <dl class="cifras">
+      <div><dt>Comprometido</dt><dd id="e-comp">$36.410 M</dd></div>
+      <div><dt>Libre</dt><dd id="e-libre">$11.590 M</dd></div>
+      <div><dt>Pagado</dt><dd id="e-pagado">$21.870 M</dd></div>
+    </dl>
+  </div>
+
+  <div class="grid-cupos">
+    <article class="hoja">
+      <h2>Cupos por rubro</h2>
+      <p class="hoja-sub">Cada tope sale de lo que necesita cada municipio según el DANE: población, viviendas sin agua y pobreza.</p>
+      <div class="mover">
+        <div class="mover-top">
+          <label for="mover">Mueve el presupuesto</label>
+          <output id="mover-txt" for="mover">Sin cambios</output>
+        </div>
+        <input type="range" id="mover" min="-8000" max="8000" step="500" value="0">
+        <div class="mover-esc"><span>Salen $8.000 M</span><span>Entran $8.000 M</span></div>
+        <p class="mover-resumen" id="mover-resumen" aria-live="polite"></p>
+      </div>
+      <ul class="rubros" id="rubros"></ul>
+      <p class="regla">Un tope nunca baja de lo que ya está comprometido. Si sale plata, se recorta lo libre y el rubro que quede sin margen se bloquea.</p>
+    </article>
+
+    <aside class="hoja revisar">
+      <h2>Lo decide una persona <span class="cuenta" id="cuenta">3</span></h2>
+      <p class="hoja-sub">Casos en los que una regla frenó el pago o Jev no estuvo seguro.</p>
+      <ul id="casos"></ul>
+    </aside>
+  </div>
+
+  <div class="grid-contratos">
+    <aside class="contratos">
+      <h2>Contratos</h2>
+      <div class="contrato" aria-current="true">
+        <strong>Agua potable para Tadó</strong>
+        <small>Distribuidora Río Sipí S.A.S.</small>
+        <p class="estado-c" id="c-estado-lista">2 de 4 entregas pagadas</p>
+      </div>
+      <div class="contrato">
+        <strong>Carpas para San José del Palmar</strong>
+        <small>Carpas y Toldos del Pacífico S.A.S.</small>
+        <p class="estado-c no">Proveedor por revisar</p>
+      </div>
+      <div class="contrato">
+        <strong>Kits de aseo para Istmina</strong>
+        <small>Suministros La Ensenada S.A.S.</small>
+        <p class="estado-c no">Entrega 1 incompleta</p>
+      </div>
+      <div class="contrato">
+        <strong>Medicamentos para Nóvita</strong>
+        <small>Droguería Andágueda S.A.S.</small>
+        <p class="estado-c">Esperando la primera entrega</p>
+      </div>
+    </aside>
+
+    <article class="caja" aria-label="Contrato y sus llaves">
+      <div class="caja-cab">
+        <div>
+          <p class="caja-prov">Distribuidora Río Sipí S.A.S.</p>
+          <h2>Agua potable para Tadó</h2>
+          <p class="caja-desc">2.000 kits de agua (bidón de 20 litros y pastillas potabilizadoras) en 4 entregas.</p>
+        </div>
+        <dl>
+          <div><dt>Contrato</dt><dd>$40 M</dd></div>
+          <div><dt>Pagado</dt><dd id="c-pagado">$20 M</dd></div>
+          <div><dt>En la caja</dt><dd id="c-caja">$20 M</dd></div>
+        </dl>
+      </div>
+      <div class="entregas" id="entregas" role="tablist" aria-label="Entregas del contrato"></div>
+      <p class="entrega-titulo" id="entrega-titulo"></p>
+      <div class="llaves" id="llaves"></div>
+      <div id="veredicto"></div>
+    </article>
+  </div>
+</main>
+
+<!-- ================= PROVEEDOR ================= -->
+<main class="marco vista" id="v-proveedor" role="tabpanel" hidden>
+  <div class="encabezado">
+    <div>
+      <p class="sobre">Distribuidora Río Sipí S.A.S., NIT 900.000.000-0</p>
+      <h1>Te pagamos cada entrega cuando giran sus tres llaves</h1>
+      <p class="bajada">Aquí ves qué llave falta en cada entrega y por qué. Si algo frena tu pago, te decimos cómo resolverlo.</p>
+    </div>
+    <div>
+      <span class="sello"><span data-check></span>Proveedor validado</span>
+      <span class="sello-fecha">desde el 11 de agosto de 2026</span>
+    </div>
+  </div>
+
+  <div class="grid-prov">
+    <article class="hoja">
+      <h2>Así te ve la plataforma</h2>
+      <p class="hoja-sub">Lo consultamos con tu NIT en fuentes oficiales.</p>
+      <ul class="checks">
+        <li><span class="check-ic" data-check></span><div><strong>Registro mercantil</strong><span>Matriculada desde 2014. Se dedica al comercio al por mayor de bebidas y alimentos.</span><span class="fuente">RUES</span></div></li>
+        <li><span class="check-ic" data-check></span><div><strong>Contratos con el Estado</strong><span>37 contratos antes de la emergencia, 21 de ellos de agua y alimentos.</span><span class="fuente">SECOP</span></div></li>
+        <li><span class="check-ic" data-check></span><div><strong>Sanciones y multas</strong><span>Ninguna.</span><span class="fuente">SECOP, SIC y Contraloría</span></div></li>
+        <li><span class="check-ic" data-check></span><div><strong>Deudas con el Estado</strong><span>No aparece en la lista de deudores morosos.</span><span class="fuente">Contaduría General</span></div></li>
+        <li><span class="check-ic" data-check></span><div><strong>¿Su historial es de agua y alimentos?</strong><span>Sí, con 94 % de certeza.</span><span class="fuente">Jev, sobre sus contratos del SECOP</span></div></li>
+      </ul>
+    </article>
+
+    <div>
+      <article class="hoja">
+        <h2>Agua potable para Tadó</h2>
+        <p class="hoja-sub">$40 M en 4 entregas de 500 kits. Te hemos pagado <strong id="p-pagado">$20 M</strong>.</p>
+        <ol class="linea-entregas" id="linea-entregas"></ol>
+      </article>
+      <div class="zona">
+        <span class="zona-ic" data-doc></span>
+        <div>
+          <h3>Sube la factura de tu próxima entrega</h3>
+          <p>Arrastra el XML de tu factura electrónica. Leemos el CUFE y cada línea, y te decimos al momento si algo no cuadra.</p>
+        </div>
+        <button class="btn claro" type="button">Elegir archivo</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================= CIUDADANÍA ================= -->
+<main class="marco vista" id="v-ciudadania" role="tabpanel" hidden>
+  <div class="grid-ciu">
+    <div>
+      <div class="municipio">
+        <label for="muni">Municipio</label>
+        <select id="muni">
+          <option value="tado">Tadó</option>
+          <option value="palmar">San José del Palmar</option>
+          <option value="istmina">Istmina</option>
+        </select>
+      </div>
+      <h1 class="frase" id="frase"></h1>
+      <p class="bajada">Cada peso pagado tiene detrás una entrega que confirmó la comunidad. Aquí no aparece ningún nombre ni número de cédula.</p>
+      <article class="hoja rubros-ciu">
+        <ul id="rubros-ciu"></ul>
+      </article>
+      <div class="leyenda">
+        <span><i style="background: var(--maiz-400)"></i>Pagado, con entrega confirmada</span>
+        <span><i style="background: var(--bosque-100)"></i>Asignado</span>
+      </div>
+      <p class="conf" id="conf"></p>
+    </div>
+
+    <aside class="tercera" id="tercera">
+      <span class="tercera-llave" data-llave></span>
+      <h2>La tercera llave es tuya</h2>
+      <p>Si te llegó una entrega, confírmala con el código que recibiste. Hasta que lo hagas, el proveedor no recibe el pago.</p>
+      <form id="confirmar" novalidate>
+        <label>Código de la entrega
+          <input id="codigo" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+        </label>
+        <label>¿Qué recibiste?
+          <textarea id="recibido" rows="2" placeholder="Por ejemplo: llegaron 500 kits de agua"></textarea>
+        </label>
+        <button class="btn maiz" type="submit">Confirmar entrega</button>
+        <p class="resultado" id="resultado" role="status"></p>
+      </form>
+      <p class="sms">¿Sin internet? Responde el SMS que te llegó con la palabra LLAVE, el código y lo que recibiste.</p>
+      <p class="pista">En este mockup, prueba con el código 4821.</p>
+    </aside>
+  </div>
+</main>
+
+<footer class="marco pie">Tres Llaves, mockup preliminar para el GovTech Hackathon 2026, reto de Reconstrucción. Las cifras, los proveedores y las respuestas de Jev son de ejemplo.</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const plata = (n) => "$" + n.toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M";
+const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const LLAVE = '<svg class="llave-svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="15" cy="24" r="8.5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M23.5 24H43M36 24v6.5M41.5 24v5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg>';
+$$("[data-llave]").forEach((el) => (el.innerHTML = LLAVE));
+$$("[data-check]").forEach((el) => el.insertAdjacentHTML("afterbegin", CHECK));
+$$("[data-doc]").forEach((el) => (el.innerHTML = DOC));
+
+/* ---------- Datos de ejemplo ---------- */
+const FONDO = 48000;
+const COMPROMETIDO = 36410;
+const rubros = [
+  { id: "agua", nombre: "Agua potable", peso: 0.25, comp: 8640 },
+  { id: "albergue", nombre: "Albergue", peso: 0.24, comp: 11520 },
+  { id: "salud", nombre: "Salud", peso: 0.21, comp: 6050 },
+  { id: "alimentos", nombre: "Alimentación", peso: 0.2, comp: 7900 },
+  { id: "aseo", nombre: "Aseo", peso: 0.1, comp: 2300 },
+];
+
+const S = {
+  mover: 0,
+  pagadoFondo: 21870,
+  entregaSel: 2,
+  aviso: false,
+  casos: [
+    { tipo: "Factura con sobreprecio", t: "Agua potable para Tadó, entrega 4", d: "Cobra $27.600 por kit, 38 % más que la mediana de 6 proveedores.", jev: null },
+    { tipo: "Proveedor atípico", t: "Carpas y Toldos del Pacífico S.A.S.", d: "Matriculada en septiembre de 2026. Ningún contrato previo de carpas o albergue.", jev: "¿Su historial es de carpas o albergue? Jev: 4 % sí." },
+    { tipo: "Entrega incompleta", t: "Kits de aseo para Istmina, entrega 1", d: "La comunidad reportó 180 de 300 kits.", jev: "Jev leyó el mensaje: entrega incompleta, 96 %." },
+  ],
+  entregas: [
+    {
+      kits: 500, valor: 10, pago: "Se pagaron $10 M el 15 de agosto.",
+      llaves: {
+        estado: { s: "ok", r: ["Había cupo en agua para Tadó", "Orden aprobada el 12 de agosto"] },
+        datos: { s: "ok", r: ["Factura única: su CUFE no se había cobrado", "$20.000 por kit, en la mediana del mercado"] },
+        comunidad: { s: "ok", r: ["La junta de acción comunal confirmó 500 kits", "Respondió por SMS el 14 de agosto"] },
+      },
+    },
+    {
+      kits: 500, valor: 10, pago: "Se pagaron $10 M el 23 de agosto.",
+      llaves: {
+        estado: { s: "ok", r: ["Había cupo en agua para Tadó", "Orden aprobada el 18 de agosto"] },
+        datos: { s: "ok", r: ["Factura única: su CUFE no se había cobrado", "$20.000 por kit, en la mediana del mercado"] },
+        comunidad: { s: "ok", r: ["La junta confirmó 500 kits", "Respondió en la web el 22 de agosto"] },
+      },
+    },
+    {
+      kits: 500, valor: 10, pago: null,
+      llaves: {
+        estado: { s: "ok", r: ["Hay cupo en agua para Tadó", "Orden aprobada el 25 de agosto"] },
+        datos: { s: "ok", r: ["Factura única: su CUFE no se había cobrado", "$20.000 por kit, en la mediana del mercado"] },
+        comunidad: { s: "espera", r: ["Se envió el código 4821 a la junta de Tadó", "Nadie ha confirmado todavía"] },
+      },
+    },
+    {
+      kits: 500, valor: 13.8, pago: null,
+      freno: "Frenada: cobras $27.600 por kit, 38 % más que la mediana de 6 proveedores, y $3,8 M más de lo pactado.",
+      acciones: ["Corregir la factura", "Explicar el precio"],
+      llaves: {
+        estado: { s: "ok", r: ["Hay cupo en agua para Tadó", "Orden aprobada el 1 de septiembre"] },
+        datos: { s: "no", r: ["Cobra $27.600 por kit: 38 % más que la mediana de 6 proveedores", "Suma $13,8 M, $3,8 M más de lo pactado"] },
+        comunidad: { s: "ok", r: ["La junta confirmó 500 kits", "Respondió por SMS el 5 de septiembre"] },
+      },
+    },
+  ],
+};
+
+const munis = {
+  tado: { nombre: "Tadó", asig: 1840, pag: 1150, conf: 37, total: 41, r: [["Agua potable", 520, 380], ["Albergue", 610, 410], ["Salud", 300, 150], ["Alimentación", 290, 170], ["Aseo", 120, 40]] },
+  palmar: { nombre: "San José del Palmar", asig: 2310, pag: 980, conf: 22, total: 35, r: [["Agua potable", 600, 310], ["Albergue", 820, 300], ["Salud", 410, 170], ["Alimentación", 350, 160], ["Aseo", 130, 40]] },
+  istmina: { nombre: "Istmina", asig: 1420, pag: 1010, conf: 29, total: 31, r: [["Agua potable", 380, 300], ["Albergue", 420, 290], ["Salud", 260, 180], ["Alimentación", 250, 180], ["Aseo", 110, 60]] },
+};
+
+/* ---------- Reglas de cupos ---------- */
+// Reparte el fondo según la necesidad. Un tope nunca baja de lo ya comprometido:
+// esos rubros quedan fijos y el resto se reparte entre los demás.
+function topes(F) {
+  const fijos = new Set();
+  let res = {};
+  for (let vuelta = 0; vuelta < rubros.length; vuelta++) {
+    const libres = rubros.filter((r) => !fijos.has(r.id));
+    const ocupado = rubros.filter((r) => fijos.has(r.id)).reduce((s, r) => s + r.comp, 0);
+    const disponible = F - ocupado;
+    const pesoTotal = libres.reduce((s, r) => s + r.peso, 0);
+    let cambio = false;
+    res = {};
+    for (const r of libres) {
+      const t = pesoTotal > 0 ? (r.peso / pesoTotal) * disponible : 0;
+      if (t < r.comp - 0.5) { fijos.add(r.id); cambio = true; }
+      res[r.id] = t;
+    }
+    if (!cambio) break;
+  }
+  for (const r of rubros) if (fijos.has(r.id)) res[r.id] = r.comp;
+  return res;
+}
+const BASE = topes(FONDO);
+const ESCALA = 14500;
+
+function construirRubros() {
+  $("#rubros").innerHTML = rubros.map((r) => `
+    <li class="rubro" data-id="${r.id}">
+      <div class="rubro-nombre"><strong>${r.nombre}</strong><small>${Math.round(r.peso * 100)} % de la necesidad</small></div>
+      <div class="pista-r" role="img"><div class="tope"></div><div class="comp"></div></div>
+      <div class="rubro-dato"><strong class="r-libre"></strong><small class="r-tope"></small></div>
+    </li>`).join("");
+}
+
+function pintarRubros() {
+  const F = FONDO + S.mover;
+  const ahora = topes(F);
+  const desbloqueados = [], bloqueados = [];
+  for (const r of rubros) {
+    const li = $(`.rubro[data-id="${r.id}"]`);
+    const t = ahora[r.id];
+    const libre = Math.max(0, t - r.comp);
+    const bloq = libre < 1;
+    const antesBloq = BASE[r.id] - r.comp < 1;
+    if (antesBloq && !bloq) desbloqueados.push(`${r.nombre} se desbloquea con ${plata(libre)} libres`);
+    if (!antesBloq && bloq) bloqueados.push(r.nombre);
+    li.classList.toggle("bloq", bloq);
+    li.querySelector(".tope").style.width = (t / ESCALA) * 100 + "%";
+    li.querySelector(".comp").style.width = (r.comp / ESCALA) * 100 + "%";
+    li.querySelector(".pista-r").setAttribute("aria-label", `${r.nombre}: comprometido ${plata(r.comp)} de un tope de ${plata(Math.round(t))}`);
+    li.querySelector(".r-libre").innerHTML = bloq
+      ? `<span class="chip bloq">${CANDADO}Bloqueado</span>`
+      : `Libre ${plata(Math.round(libre))}`;
+    const d = Math.round(t - BASE[r.id]);
+    const delta = Math.abs(d) >= 1 ? `<span class="delta ${d > 0 ? "mas" : "menos"}">${d > 0 ? "+" : "−"}${plata(Math.abs(d))}</span>` : "";
+    li.querySelector(".r-tope").innerHTML = (bloq && antesBloq && S.mover === 0 ? "Llegó a su tope de " : "Tope ") + plata(Math.round(t)) + delta;
+  }
+
+  $("#mover-txt").textContent = S.mover === 0 ? "Sin cambios" : S.mover > 0 ? `Entran ${plata(S.mover)}` : `Salen ${plata(-S.mover)}`;
+  const frases = [];
+  if (S.mover === 0) frases.push("Mueve el control para ver cómo se reacomodan los topes.");
+  if (desbloqueados.length) frases.push(desbloqueados.join(". ") + ".");
+  if (bloqueados.length) frases.push(`${bloqueados.join(" y ")} se bloquea${bloqueados.length > 1 ? "n" : ""}: ya tenía${bloqueados.length > 1 ? "n" : ""} comprometido más que su nuevo tope.`);
+  if (S.mover !== 0 && !desbloqueados.length && !bloqueados.length) frases.push(S.mover > 0 ? "La plata nueva se reparte según la necesidad de cada rubro." : "Se recorta lo libre de cada rubro según su necesidad.");
+  $("#mover-resumen").textContent = frases.join(" ");
+
+  $("#e-fondo").textContent = plata(F);
+  $("#e-comp").textContent = plata(COMPROMETIDO);
+  $("#e-libre").textContent = plata(F - COMPROMETIDO);
+  $("#e-pagado").textContent = plata(S.pagadoFondo);
+}
+
+/* ---------- Casos por revisar ---------- */
+function pintarCasos(nuevo) {
+  $("#cuenta").textContent = S.casos.length;
+  $("#casos").innerHTML = S.casos.map((c, i) => `
+    <li class="caso${nuevo && i === 0 ? " caso-nuevo" : ""}">
+      <p class="caso-tipo">${c.tipo}</p>
+      <h3>${c.t}</h3>
+      <p>${c.d}</p>
+      ${c.jev ? `<p class="jev">${c.jev}</p>` : ""}
+    </li>`).join("");
+}
+
+/* ---------- La caja: entregas y llaves ---------- */
+const NOMBRES = {
+  estado: ["Estado", "Cupo y orden aprobada", "del Estado"],
+  datos: ["Datos", "Proveedor y factura", "de los datos"],
+  comunidad: ["Comunidad", "Confirmación de la entrega", "de la comunidad"],
+};
+const estadoEntrega = (e) => {
+  const v = Object.values(e.llaves).map((l) => l.s);
+  if (v.includes("no")) return "no";
+  return v.every((x) => x === "ok") ? "ok" : "espera";
+};
+const pagadoContrato = () => S.entregas.filter((e) => estadoEntrega(e) === "ok").reduce((s, e) => s + e.valor, 0);
+
+function pintarCaja() {
+  const e = S.entregas[S.entregaSel];
+  $("#entregas").innerHTML = S.entregas.map((x, i) => `
+    <button role="tab" aria-selected="${i === S.entregaSel}" data-i="${i}">
+      <span class="e-punto ${estadoEntrega(x)}"></span>Entrega ${i + 1}
+    </button>`).join("");
+  $("#entrega-titulo").textContent = `Entrega ${S.entregaSel + 1} de 4: ${e.kits} kits de agua por ${plata(e.valor)}`;
+
+  $("#llaves").innerHTML = Object.entries(e.llaves).map(([k, l], i) => `
+    <div class="llave espera" data-final="${l.s}" style="--i:${i}">
+      <div class="cerradura">${LLAVE}</div>
+      <h3>${NOMBRES[k][0]}</h3>
+      <p class="llave-que">${NOMBRES[k][1]}</p>
+      <ul class="razones">${l.r.map((t) => `<li>${t}</li>`).join("")}</ul>
+    </div>`).join("");
+  // Las llaves entran sin girar y giran una por una.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $$("#llaves .llave").forEach((el) => (el.className = "llave " + el.dataset.final));
+  }));
+
+  const st = estadoEntrega(e);
+  let html;
+  if (st === "ok") {
+    html = `<div class="veredicto ok">Las tres llaves giraron. ${e.pago}</div>`;
+  } else if (st === "espera") {
+    const faltan = Object.entries(e.llaves).filter(([, l]) => l.s === "espera").map(([k]) => NOMBRES[k][2]);
+    html = `<div class="veredicto">Falta la llave ${faltan.join(" y la ")}. Los ${plata(e.valor)} siguen en la caja.</div>`;
+  } else {
+    const cual = Object.entries(e.llaves).filter(([, l]) => l.s === "no").map(([k]) => NOMBRES[k][2]);
+    html = `<div class="veredicto no"><span>Frenada por la llave ${cual.join(" y la ")}. Los ${plata(e.valor)} no salen hasta que una persona revise.</span><button class="btn blanco" type="button">Revisar el caso</button></div>`;
+  }
+  $("#veredicto").innerHTML = html;
+
+  const pag = pagadoContrato();
+  $("#c-pagado").textContent = plata(pag);
+  $("#c-caja").textContent = plata(40 - pag);
+  const pagadas = S.entregas.filter((x) => estadoEntrega(x) === "ok").length;
+  $("#c-estado-lista").textContent = `${pagadas} de 4 entregas pagadas`;
+}
+
+/* ---------- Proveedor ---------- */
+function pintarProveedor() {
+  $("#p-pagado").textContent = plata(pagadoContrato());
+  $("#linea-entregas").innerHTML = S.entregas.map((e, i) => {
+    const st = estadoEntrega(e);
+    const minis = ["estado", "datos", "comunidad"].map((k) =>
+      `<span class="mini ${e.llaves[k].s}" title="Llave ${NOMBRES[k][2]}">${LLAVE}</span>`).join("");
+    let txt, acc = "";
+    if (st === "ok") txt = e.pago.replace("Se pagaron", "Te pagamos");
+    else if (st === "espera") txt = `Falta que la comunidad confirme. Cuando lo haga, te pagamos ${plata(e.valor)}.`;
+    else {
+      txt = e.freno;
+      if (e.acciones) acc = `<div class="acciones"><button class="btn" type="button">${e.acciones[0]}</button><button class="btn claro" type="button">${e.acciones[1]}</button></div>`;
+    }
+    return `<li class="${st}">
+      <span class="n-entrega">${i + 1}</span>
+      <div><strong>Entrega ${i + 1}: ${e.kits} kits, ${plata(e.valor)}</strong><p>${txt}</p>${acc}</div>
+      <div class="mini-llaves" aria-label="Llaves de la entrega ${i + 1}">${minis}</div>
+    </li>`;
+  }).join("");
+}
+
+/* ---------- Ciudadanía ---------- */
+function pintarCiudadania() {
+  const m = munis[$("#muni").value];
+  $("#frase").textContent = `De los ${plata(m.asig)} asignados a ${m.nombre}, ya se pagaron ${plata(m.pag)}.`;
+  const max = Math.max(...m.r.map((x) => x[1]));
+  $("#rubros-ciu").innerHTML = m.r.map(([n, a, p]) => `
+    <li class="rc">
+      <div><strong>${n}</strong><small>${Math.round((p / a) * 100)} % pagado</small></div>
+      <div class="pista-r" role="img" aria-label="${n}: pagado ${plata(p)} de ${plata(a)}">
+        <div class="tope" style="width:${(a / max) * 100}%"></div><div class="comp" style="width:${(p / max) * 100}%"></div>
+      </div>
+      <div class="rc-dato"><strong>${plata(p)}</strong> de ${plata(a)}</div>
+    </li>`).join("");
+  $("#conf").textContent = `${m.conf} de ${m.total} entregas confirmadas por la comunidad. Las otras ${m.total - m.conf} esperan su tercera llave.`;
+}
+
+$("#confirmar").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const codigo = $("#codigo").value.trim();
+  const txt = $("#recibido").value.trim();
+  const out = $("#resultado");
+  const e = S.entregas[2];
+  out.className = "resultado";
+  if (codigo !== "4821") {
+    out.classList.add("error");
+    out.textContent = "Ese código no corresponde a una entrega pendiente. Revisa el mensaje que te llegó.";
+    $("#codigo").focus();
+    return;
+  }
+  if (e.llaves.comunidad.s !== "espera") {
+    out.textContent = "Esa entrega ya quedó registrada. Gracias.";
+    return;
+  }
+  if (!txt) {
+    out.classList.add("error");
+    out.textContent = "Cuéntanos qué recibiste, con tus palabras.";
+    $("#recibido").focus();
+    return;
+  }
+  const n = parseInt((txt.match(/\d+/) || [])[0], 10);
+  if (n && n < 500) {
+    e.llaves.comunidad = { s: "no", r: [`La junta reportó ${n} de 500 kits`, "Jev leyó el mensaje: entrega incompleta, 95 %"] };
+    e.freno = `Frenada: la comunidad reportó ${n} de 500 kits. Una persona lo revisa.`;
+    e.acciones = null;
+    S.casos.unshift({ tipo: "Entrega incompleta", t: "Agua potable para Tadó, entrega 3", d: `La comunidad reportó ${n} de 500 kits.`, jev: "Jev leyó el mensaje: entrega incompleta, 95 %." });
+    out.textContent = `Gracias. Quedó registrado que llegaron ${n} de 500 kits. El pago queda frenado y una persona lo revisa.`;
+    pintarCasos(true);
+  } else {
+    e.llaves.comunidad = { s: "ok", r: [`La junta confirmó: “${esc(txt)}”`, "Jev leyó el mensaje: entrega completa, 97 %"] };
+    e.pago = "Se pagaron $10 M hoy.";
+    S.pagadoFondo += 10;
+    munis.tado.pag += 10;
+    munis.tado.r[0][2] += 10;
+    munis.tado.conf += 1;
+    $("#tercera").classList.add("girada");
+    out.textContent = "Giraste la tercera llave. El proveedor recibe hoy el pago de esta entrega: $10 M.";
+    pintarCiudadania();
+  }
+  S.entregaSel = 2;
+  if ($("#v-estado").hidden) { S.aviso = true; $(".aviso").hidden = false; } else pintarCaja();
+  pintarProveedor();
+  pintarRubros();
+});
+
+/* ---------- Puertas ---------- */
+const VISTAS = ["estado", "proveedor", "ciudadania"];
+function mostrar(v) {
+  if (!VISTAS.includes(v)) v = "estado";
+  VISTAS.forEach((x) => {
+    $("#v-" + x).hidden = x !== v;
+    $(`[data-rol="${x}"]`).setAttribute("aria-selected", String(x === v));
+  });
+  if (v === "estado") { S.aviso = false; pintarCaja(); }
+  $(".aviso").hidden = !S.aviso;
+  window.scrollTo({ top: 0 });
+}
+$$("[data-rol]").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.rol; }));
+addEventListener("hashchange", () => mostrar(location.hash.slice(1)));
+$("#entregas").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-i]");
+  if (!b) return;
+  S.entregaSel = Number(b.dataset.i);
+  pintarCaja();
+});
+$("#mover").addEventListener("input", (ev) => { S.mover = Number(ev.target.value); pintarRubros(); });
+$("#muni").addEventListener("change", pintarCiudadania);
+
+construirRubros();
+pintarRubros();
+pintarCasos();
+pintarProveedor();
+pintarCiudadania();
+mostrar(location.hash.slice(1));
+</script>
+</body>
+</html>
