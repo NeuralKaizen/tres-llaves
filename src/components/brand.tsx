@@ -4,6 +4,7 @@ import { NavLink } from "@/components/motion/curtain";
 export const NAV = [
   { href: "/tablero", label: "Tablero" },
   { href: "/asignaciones", label: "Asignaciones" },
+  { href: "/giros", label: "Giros" },
   { href: "/proveedores", label: "Proveedores" },
   { href: "/facturas", label: "Facturas" },
   { href: "/recibidos", label: "Recibidos" },

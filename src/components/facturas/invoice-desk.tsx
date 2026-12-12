@@ -84,6 +84,19 @@ function commit(doc: InvoiceDoc, row: Row, checks: InvoiceCheck[], known: boolea
     .map(({ text, source, state }) => ({ text, source, state }));
   const label = deliveryLabel(row);
 
+  // La factura se registra aunque la frenen: si una persona gira la llave después, el giro
+  // necesita su CUFE, y un CUFE frenado tampoco se puede volver a cobrar en otra entrega.
+  if (!known) {
+    addInvoice({
+      cufe: doc.cufe,
+      delivery: row.delivery.id,
+      provider: doc.nit,
+      total: doc.total / 1e6,
+      unitPrice: doc.lines[0]?.unitPrice ?? 0,
+      qty: doc.lines.reduce((sum, line) => sum + line.qty, 0),
+    });
+  }
+
   if (alerts.length === 0) {
     setKey(
       row.delivery.id,
@@ -91,16 +104,6 @@ function commit(doc: InvoiceDoc, row: Row, checks: InvoiceCheck[], known: boolea
       { state: "girada", checks: stored },
       { who: doc.issuer, what: `Factura ${doc.number} verificada sin alertas: giró la llave de Datos de ${label}` },
     );
-    if (!known) {
-      addInvoice({
-        cufe: doc.cufe,
-        delivery: row.delivery.id,
-        provider: doc.nit,
-        total: doc.total / 1e6,
-        unitPrice: doc.lines[0]?.unitPrice ?? 0,
-        qty: doc.lines.reduce((sum, line) => sum + line.qty, 0),
-      });
-    }
     return;
   }
 

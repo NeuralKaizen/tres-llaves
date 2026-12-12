@@ -295,6 +295,7 @@ export const ASSIGNMENTS: Assignment[] = [
         n: 4,
         qty: 500,
         amount: 13.8,
+        code: "5937",
         keys: {
           cupo: cupoOk("agua potable", "2 de diciembre"),
           datos: {
@@ -329,6 +330,7 @@ export const ASSIGNMENTS: Assignment[] = [
         n: 1,
         qty: 50,
         amount: 86,
+        code: "6102",
         keys: {
           cupo: cupoOk("albergue", "28 de noviembre"),
           datos: {

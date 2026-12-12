@@ -93,3 +93,8 @@ export function censusByDepartment(code: string): Promise<Page<CensusMunicipalit
 export function ipmByDepartment(code: string): Promise<Page<MunicipalIpm>> {
   return croma("/co/dane/municipal-ipm/v1", { territory_code: code, per_page: 500 });
 }
+
+/** Factura electrónica ante la DIAN por CUFE y NIT (del emisor o del receptor, sin dígito de verificación). */
+export function dianDocument(cufe: string, nit: string): Promise<unknown> {
+  return croma("/co/dian/electronic-document/v1", { cufe, document_number: nit });
+}

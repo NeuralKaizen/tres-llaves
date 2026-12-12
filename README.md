@@ -10,6 +10,8 @@ Repositorio del equipo Tres Llaves para el GovTech Hackathon 2026, reto de Recon
 
 Si una regla frena una llave, el pago se queda en la caja y lo decide una persona. Todo cambio de topes, asignaciones y decisiones queda en una bitácora.
 
+Las tres llaves no bastan para que salga la plata: con ellas se **ordena el giro**, que se revisa otra vez justo antes (una factura se gira una sola vez, lo girado nunca pasa de lo facturado ni de lo asignado, el proveedor sigue validado y no pasa su tope, y la DIAN no tiene reclamos sobre la factura ni otro tenedor legítimo). Quien paga, la fiducia o la tesorería, registra el comprobante. Cada paso queda en una **bitácora de giros encadenada con hashes**: si alguien cambia un registro viejo, la cadena se rompe ahí y se nota.
+
 ## Páginas
 
 | Ruta | Qué hace |
@@ -17,6 +19,7 @@ Si una regla frena una llave, el pago se queda en la caja y lo decide una person
 | `/` | Qué es Tres Llaves, con una entrega en vivo |
 | `/tablero` | Total comprometido, cupo dinámico, porcentajes por rubro, cuadre, actores y bitácora |
 | `/asignaciones` | Pagos con sus tres llaves, decisiones de una persona y nueva asignación que respeta el cupo |
+| `/giros` | Giros ordenados, pagados, retenidos y bloqueados; bitácora encadenada con su verificación y alertas de lo fuera de lo común |
 | `/proveedores` | Inscripción y validación de proveedores |
 | `/facturas` | Carga de factura con su recibido y alertas: repetida, sobrecosto, proveedor atípico |
 | `/recibidos` | A dónde fue la plata de cada municipio y confirmación de entregas, sin datos personales |
@@ -28,7 +31,7 @@ pnpm install
 pnpm dev   # http://localhost:3020
 ```
 
-Por ahora la demo usa datos de ejemplo y guarda lo que haces en el navegador, para que se vea entre páginas. Las consultas a la DIAN y al RUES están simuladas, como pide el reto.
+Por ahora la demo usa datos de ejemplo y guarda lo que haces en el navegador, para que se vea entre páginas. Las consultas a la DIAN y al RUES están simuladas, como pide el reto. La excepción: justo antes de girar, si hay `CROMA_API_KEY` en `.env.local`, la factura se consulta en la DIAN real vía Croma (`POST /api/dian`); las facturas de ejemplo siempre se simulan porque no existen en la DIAN.
 
 Para traer contratos reales de SECOP a ClickHouse (historial de proveedores y precios de referencia), copia `.env.example` a `.env.local`, llena la llave de Croma y los datos de ClickHouse, y corre `pnpm db:setup` y `pnpm ingest`.
 

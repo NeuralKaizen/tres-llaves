@@ -15,6 +15,10 @@ Prototipo del GovTech Hackathon 2026 (reto gasto de la emergencia). Cada entrega
 - `src/lib/llaves.ts`: modelo y datos de ejemplo (actores, rubros, proveedores, asignaciones, bitácora) y `topes()`, el cupo dinámico.
 - `src/lib/store.ts`: estado de la demo en localStorage, compartido entre páginas (`useDemo`, `setKey`, `addBudget`, `addAssignment`, ...).
 - `src/components/page.tsx` (`PageShell`, `PageHeader`) y `src/components/keys.tsx` (`KeyDots`, `KeyTrack`, `CheckList`).
+- `src/lib/giros.ts`: el giro después de las tres llaves. `checkBeforeGiro()` revisa todo justo antes de girar (un CUFE, un giro; girado ≤ facturado ≤ asignado; proveedor validado y dentro de su tope; DIAN), `giroAlerts()` arma las alertas y `whenDianIsDown()` decide qué pasa si la DIAN no responde.
+- `src/lib/cadena.ts`: la bitácora de giros encadenada con SHA-256 (`seal`, `verifyChain`). `saveGiro()` en `store.ts` sella cada cambio de un giro.
+- `src/lib/dian.ts` y `src/app/api/dian/route.ts`: consulta de la factura en la DIAN vía Croma; sin llave responde `simulado`.
+- `docs/giros.md`: cómo funcionan los giros, cómo ver los tres casos desde la interfaz y qué falta integrar. Para decir si una entrega está pagada usa `livePhase(demo, delivery)`, no `phaseOf`.
 
 Lo que sigue describe la plantilla de Croma + ClickHouse de la que parte el repo (`src/lib/croma.ts`, `src/lib/clickhouse.ts`, `scripts/`, `db/`).
 

@@ -2,11 +2,13 @@
 
 import { Building2, ChevronDown, MapPin, Store } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { NuevaAsignacion } from "@/components/asignaciones/nueva";
+import { GiroAction, GiroDetail } from "@/components/giros/giro-panel";
 import { CheckList, KeyTrack } from "@/components/keys";
 import { PageHeader } from "@/components/page";
+import { giroFor, payPhase, readyToOrder, type Giro } from "@/lib/giros";
 import {
   findActor,
   KEYS,
@@ -38,7 +40,8 @@ export function Asignaciones() {
   const rows = assignmentsOf(demo).flatMap((assignment) =>
     assignment.deliveries.map((delivery) => {
       const keys = keysOf(delivery, demo);
-      return { assignment, delivery, keys, phase: phaseOf(keys) };
+      const giro = giroFor(demo, delivery.id);
+      return { assignment, delivery, keys, giro, phase: payPhase(keys, giro) };
     }),
   );
   const matches = (row: (typeof rows)[number], id: Tab) => (id === "abiertas" ? row.phase !== "pagada" : row.phase === id);
@@ -57,7 +60,8 @@ export function Asignaciones() {
         }
       >
         Una asignación descuenta del cupo de su rubro y se paga por entregas. Cada entrega se gira sola cuando giran sus
-        tres llaves; si una regla la frena, la decide una persona y su razón queda en la bitácora.
+        tres llaves; entonces se ordena el giro, se revisa otra vez y quien paga registra el comprobante. Si una regla
+        la frena, la decide una persona y su razón queda en la bitácora.
       </PageHeader>
 
       <section aria-labelledby="pagos">
@@ -86,7 +90,7 @@ export function Asignaciones() {
 
         <ul className="mt-6 space-y-3">
           {visible.map((row) => (
-            <PaymentCard key={row.delivery.id} assignment={row.assignment} delivery={row.delivery} keys={row.keys} />
+            <PaymentCard key={row.delivery.id} assignment={row.assignment} delivery={row.delivery} keys={row.keys} giro={row.giro} />
           ))}
         </ul>
         {visible.length === 0 ? (
@@ -103,9 +107,15 @@ export function Asignaciones() {
   );
 }
 
-function statusOf(keys: Record<KeyId, KeyStatus>, delivery: Delivery, provider: string) {
+function statusOf(keys: Record<KeyId, KeyStatus>, giro?: Giro) {
   const phase = phaseOf(keys);
-  if (phase === "pagada") return { tone: "ok" as const, label: "Pagada", line: `Se giraron ${money(delivery.amount)} a ${provider}.` };
+  if (giro?.state === "pagado") {
+    return { tone: "ok" as const, label: "Pagada", line: `Se giraron ${money(giro.amount)} a ${giro.payeeName}, comprobante ${giro.receipt}` };
+  }
+  if (giro?.state === "ordenado") return { tone: "warn" as const, label: "Giro ordenado", line: `Espera el comprobante de ${giro.payer}.` };
+  if (giro?.state === "retenido") return { tone: "alert" as const, label: "Giro retenido", line: giro.reason ?? "" };
+  if (giro?.state === "rechazado" && phase === "pagada") return { tone: "alert" as const, label: "Giro bloqueado", line: giro.reason ?? "" };
+  if (phase === "pagada") return { tone: "warn" as const, label: "Lista para girar", line: "Giraron las tres llaves: falta ordenar el giro." };
   if (phase === "persona") {
     const stopped = KEYS.find((key) => keys[key.id].state === "frenada")!;
     const reason = keys[stopped.id].checks.find((check) => check.state === "frenada")?.text ?? "";
@@ -116,13 +126,24 @@ function statusOf(keys: Record<KeyId, KeyStatus>, delivery: Delivery, provider: 
   return { tone: "warn" as const, label: `Falta la llave ${waiting.of}`, line: detail };
 }
 
-function PaymentCard({ assignment, delivery, keys }: { assignment: Assignment; delivery: Delivery; keys: Record<KeyId, KeyStatus> }) {
+function PaymentCard({
+  assignment,
+  delivery,
+  keys,
+  giro,
+}: {
+  assignment: Assignment;
+  delivery: Delivery;
+  keys: Record<KeyId, KeyStatus>;
+  giro?: Giro;
+}) {
   const demo = useDemo();
   const [open, setOpen] = useState(false);
   const provider = providersOf(demo).find((item) => item.nit === assignment.provider)?.name ?? "Proveedor";
   const actor = findActor(assignment.actor)?.name ?? "Actor";
-  const status = statusOf(keys, delivery, provider);
-  const phase = phaseOf(keys);
+  const status = statusOf(keys, giro);
+  const phase = payPhase(keys, giro);
+  const row = { assignment, delivery };
 
   return (
     <li className={`${card} overflow-hidden`}>
@@ -143,7 +164,9 @@ function PaymentCard({ assignment, delivery, keys }: { assignment: Assignment; d
         </div>
         <KeyTrack keys={keys} />
         <div className="md:text-right">
-          <p className="num font-display text-[2.1rem] leading-none font-semibold tracking-[-0.035em]">{money(delivery.amount)}</p>
+          <p className="num font-display text-[2.1rem] leading-none font-semibold tracking-[-0.035em]">
+            {money(giro?.state === "pagado" ? giro.amount : delivery.amount)}
+          </p>
           <p className="mt-2 text-[13.5px] text-niebla">{phase === "pagada" ? "girados" : "en la caja"}</p>
         </div>
       </div>
@@ -164,11 +187,19 @@ function PaymentCard({ assignment, delivery, keys }: { assignment: Assignment; d
             {open ? "Ocultar detalle" : "Ver detalle"}
             <ChevronDown className={`size-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden />
           </button>
-          <MainAction delivery={delivery} keys={keys} phase={phase} onDecide={() => setOpen(true)} />
+          {readyToOrder(keys, giro) || giro?.state === "ordenado" || giro?.state === "retenido" ? (
+            <GiroAction row={row} keys={keys} giro={giro} onDecide={() => setOpen(true)} />
+          ) : (
+            <MainAction delivery={delivery} keys={keys} phase={phaseOf(keys)} onDecide={() => setOpen(true)} />
+          )}
         </div>
       </div>
 
-      {open ? <Detail delivery={delivery} keys={keys} provider={provider} /> : null}
+      {open ? (
+        <Detail delivery={delivery} keys={keys} provider={provider}>
+          {giro ? <GiroDetail row={row} giro={giro} /> : null}
+        </Detail>
+      ) : null}
     </li>
   );
 }
@@ -231,7 +262,17 @@ function MainAction({
   return null;
 }
 
-function Detail({ delivery, keys, provider }: { delivery: Delivery; keys: Record<KeyId, KeyStatus>; provider: string }) {
+function Detail({
+  delivery,
+  keys,
+  provider,
+  children,
+}: {
+  delivery: Delivery;
+  keys: Record<KeyId, KeyStatus>;
+  provider: string;
+  children?: ReactNode;
+}) {
   const phase = phaseOf(keys);
   return (
     <div className="animate-aparece border-t border-linea bg-papel/60 px-6 py-6 md:px-7">
@@ -247,6 +288,7 @@ function Detail({ delivery, keys, provider }: { delivery: Delivery; keys: Record
         ))}
       </div>
       {phase === "persona" ? <Decision delivery={delivery} keys={keys} provider={provider} /> : null}
+      {children}
     </div>
   );
 }

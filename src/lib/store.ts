@@ -2,12 +2,13 @@
 
 import { useSyncExternalStore } from "react";
 
+import { GENESIS, seal, type GiroEvent } from "./cadena";
+import type { Giro } from "./giros";
 import {
   ASSIGNMENTS,
   BASE_TOTAL,
   LOG,
   PCTS,
-  phaseOf,
   PROVIDERS,
   RUBROS,
   type Assignment,
@@ -47,10 +48,24 @@ export interface DemoState {
   invoices: Invoice[];
   assignments: Assignment[];
   log: LogEntry[];
+  /** La versión más reciente de cada giro. */
+  giros: Giro[];
+  /** Bitácora de giros encadenada con hashes, del más viejo al más nuevo. */
+  ledger: GiroEvent[];
 }
 
 const STORAGE = "tres-llaves:demo:v2";
-const EMPTY: DemoState = { keys: {}, budget: [], pcts: {}, providers: [], invoices: [], assignments: [], log: [] };
+const EMPTY: DemoState = {
+  keys: {},
+  budget: [],
+  pcts: {},
+  providers: [],
+  invoices: [],
+  assignments: [],
+  log: [],
+  giros: [],
+  ledger: [],
+};
 
 let state: DemoState = EMPTY;
 let loaded = false;
@@ -160,6 +175,37 @@ export function addInvoice(invoice: Omit<Invoice, "at">) {
   update((current) => ({ ...current, invoices: [{ ...invoice, at: now() }, ...current.invoices] }));
 }
 
+// Los registros de la bitácora se sellan uno detrás de otro: si dos giros llegan al tiempo, el segundo
+// espera al primero para encadenarse con su hash y no con el mismo anterior.
+let sealing: Promise<void> = Promise.resolve();
+
+/** Guarda el giro en su estado nuevo y deja el cambio sellado en la bitácora de giros. */
+export function saveGiro(giro: Giro, who: string, what: string): Promise<void> {
+  sealing = sealing.then(async () => {
+    load();
+    const last = state.ledger[state.ledger.length - 1];
+    const event = await seal({
+      seq: state.ledger.length + 1,
+      at: now(),
+      giro: giro.id,
+      state: giro.state,
+      who,
+      what,
+      amount: giro.amount,
+      payee: giro.payee,
+      cufe: giro.cufe,
+      prev: last?.hash ?? GENESIS,
+    });
+    update((current) => ({
+      ...current,
+      giros: [giro, ...current.giros.filter((item) => item.id !== giro.id)],
+      ledger: [...current.ledger, event],
+      log: [{ at: event.at, who, what }, ...current.log],
+    }));
+  });
+  return sealing;
+}
+
 export function addAssignment(assignment: Assignment, who: string, what: string) {
   update((current) => ({
     ...current,
@@ -184,7 +230,7 @@ export const providersOf = (demo: DemoState): Provider[] => [
 /** Rubros con lo asignado en la demo sumado a lo de ejemplo. */
 /**
  * Rubros con lo que pasó en la demo: las asignaciones nuevas suben lo asignado, una factura aceptada
- * (gira la llave de los datos) sube lo facturado y una entrega con sus tres llaves sube lo girado.
+ * (gira la llave de los datos) sube lo facturado y un giro con su comprobante sube lo girado.
  */
 export function rubrosOf(demo: DemoState): Rubro[] {
   const extra = Object.fromEntries(RUBROS.map((rubro) => [rubro.id, { assigned: 0, invoiced: 0, paid: 0 }])) as Record<
@@ -199,8 +245,13 @@ export function rubrosOf(demo: DemoState): Rubro[] {
       if (!demo.keys[delivery.id]) continue;
       const now = keysOf(delivery, demo);
       if (now.datos.state === "girada" && delivery.keys.datos.state !== "girada") extra[assignment.rubro].invoiced += delivery.amount;
-      if (phaseOf(now) === "pagada" && phaseOf(delivery.keys) !== "pagada") extra[assignment.rubro].paid += delivery.amount;
     }
+  }
+  // Lo girado sube solo cuando quien paga registra el comprobante, no cuando giran las tres llaves.
+  for (const giro of demo.giros) {
+    if (giro.state !== "pagado") continue;
+    const assignment = assignmentsOf(demo).find((item) => item.deliveries.some((delivery) => delivery.id === giro.delivery));
+    if (assignment) extra[assignment.rubro].paid += giro.amount;
   }
   return RUBROS.map((rubro) => ({
     ...rubro,
