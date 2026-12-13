@@ -57,6 +57,25 @@ propia estética. El ejecutor tiene dos cuentas por entidad: quien elige y quien
 | Ordenador del gasto | Por firmar, Pagos, El cupo, Convocatorias | Firma la orden y con eso gira la llave de Cupo. No publica ni elige. No puede firmar una oferta que eligió él |
 
 - Las cuentas: `gobernacion-choco-ordenador` y `fundacion-pacifico-ordenador`, con los mismos ids que en los paneles.
+### Quién entra (`src/lib/portal/acceso.ts`)
+
+Al portal entran personas, no entidades. Cada persona tiene un correo, una contraseña y una sola cuenta: su papel
+en su entidad. Cada frente llega distinto:
+
+| Frente | Cómo consigue cuenta |
+| --- | --- |
+| Proveedor | Se registra solo en `/portal?registro`, con el NIT de su empresa. Si la empresa ya tiene a alguien, lo invita esa persona |
+| Quien compra y ordenador del gasto | Los invita alguien de su entidad desde Configuración. El enlace es `/portal/invitacion/<código>` |
+| Financiador | Tres Llaves crea la cuenta cuando se firma el convenio. Después invita a los suyos |
+| Junta | No tiene cuenta: confirma con el código que le llega al celular |
+
+- Un correo no puede tener dos papeles: quien elige ofertas en una entidad no puede también firmar sus órdenes.
+- Las personas de ejemplo entran con `<cuenta>@tresllaves.demo` y la contraseña `tresllaves`.
+- En la demo todo vive en el navegador, con la contraseña guardada como huella SHA-256. Para que sea de verdad,
+  estas mismas reglas pasan a un servidor con base de datos, junto con los datos de la demo: hoy cada navegador
+  tiene su copia, y el ordenador no vería desde su computador lo que eligió quien compra. El sitio desplegado está
+  en la cuenta de Vercel de Camila.
+
 - Por hablar con Camila:
   - **Coordinación.** En los paneles "decide los pagos frenados". Aquí eso sería una cuarta llave: un frenado
     solo sale cuando se corrige el documento que no cuadra.

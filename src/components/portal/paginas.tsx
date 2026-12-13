@@ -1,21 +1,18 @@
 "use client";
 
-// Las páginas que comparten todos los papeles: Pagos y Configuración.
+// Las páginas que comparten todos los papeles: Pagos y Configuración (en equipo.tsx).
 
-import { ArrowRight, LogOut, ReceiptText, Repeat2 } from "lucide-react";
+import { ArrowRight, ReceiptText } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { signOut } from "@/lib/demo";
-import { capFor, money } from "@/lib/llaves";
-import { ROLES_PORTAL } from "@/lib/portal/cuentas";
 import { pagosDe } from "@/lib/portal/modelo";
 import { button } from "@/lib/ui";
-import { providerRoom, type Pago } from "@/lib/vista";
+import type { Pago } from "@/lib/vista";
 
 import { Resumen, type Parte } from "./cifras";
 import { ConFolio, SinDetalle, useFolioActual } from "./con-folio";
+import { Configuracion } from "./equipo";
 import { filtrar, ListaPagos, type Filtro } from "./pagos";
 import { tarjeta } from "./piezas";
 import { Encabezado, usePortal } from "./shell";
@@ -56,7 +53,7 @@ function Pagos() {
             Primero inscribe tu empresa y te postulas a una convocatoria. Cuando te elijan, cada entrega aparece aquí.
           </SinDetalle>
           <div className="px-7 pb-8">
-            <Link href="/portal/proveedor/cuenta" className={button({ size: "sm" })}>
+            <Link href="/proveedor/empresa?siguiente=/portal/proveedor" className={button({ size: "sm" })}>
               Inscribir mi empresa
               <ArrowRight className="size-4" aria-hidden />
             </Link>
@@ -85,59 +82,6 @@ export function PagosPage() {
     </Suspense>
   );
 }
-
-function Dato({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[160px_1fr] gap-4 py-3.5">
-      <dt className="text-[14.5px] text-niebla">{label}</dt>
-      <dd className="text-[15px] text-tinta">{children}</dd>
-    </div>
-  );
-}
-
 export function CuentaPage() {
-  const { view, cuenta, nit } = usePortal();
-  const router = useRouter();
-  const provider = nit ? view.providers.find((item) => item.nit === nit) : undefined;
-  const room = provider ? providerRoom(provider, view) : undefined;
-
-  return (
-    <>
-      <Encabezado title="Configuración" lead="Los datos de tu cuenta en la demo." />
-      <dl className={`${tarjeta} max-w-[44rem] divide-y divide-linea px-6 py-2`}>
-        <Dato label="Cuenta">{cuenta.name}</Dato>
-        <Dato label="Papel">{ROLES_PORTAL[cuenta.rol].name}</Dato>
-        <Dato label="Lo que haces">{ROLES_PORTAL[cuenta.rol].que}</Dato>
-        {provider ? (
-          <>
-            <Dato label="NIT">
-              <span className="num">{provider.nit}</span>
-            </Dato>
-            <Dato label="Tope en esta emergencia">
-              {money(capFor(provider, view.emergencia.start).cap)}
-              {room ? <span className="text-niebla">. Te quedan {money(room.room)}</span> : null}
-            </Dato>
-          </>
-        ) : null}
-        {cuenta.rol === "proveedor" && !nit ? <Dato label="Empresa">Todavía no está inscrita</Dato> : null}
-      </dl>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link href="/portal" className={button({ variant: "primary", size: "sm" })}>
-          <Repeat2 className="size-4" aria-hidden />
-          Cambiar de cuenta
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            signOut();
-            router.push("/portal");
-          }}
-          className={button({ variant: "secondary", size: "sm" })}
-        >
-          <LogOut className="size-4" aria-hidden />
-          Salir
-        </button>
-      </div>
-    </>
-  );
+  return <Configuracion />;
 }

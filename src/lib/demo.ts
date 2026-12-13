@@ -11,11 +11,14 @@ import type { GiroEvent } from "@/lib/giros/cadena";
 import type { Giro } from "@/lib/giros/revisar";
 import type { KeyId, KeyStatus, Provider, RubroId } from "@/lib/llaves";
 import { OBRAS_VACIO, type ObrasDemo } from "@/lib/obras/tipos";
+import type { Invitacion, Usuario } from "@/lib/portal/acceso";
 
 export interface Session {
   account: string;
   /** El NIT de la empresa, cuando una empresa nueva termina de inscribirse. */
   nit?: string;
+  /** El correo de la persona que entró al portal (src/lib/portal/acceso.ts). */
+  usuario?: string;
 }
 
 /** Una donación de una persona, en pesos. Se suma al aporte de "Donaciones de personas". */
@@ -55,6 +58,9 @@ export interface DemoState {
   ledger: GiroEvent[];
   /** La bitácora de obra: reportes del contratista, lo que confirmó la interventoría y lo que dijo la comunidad. */
   obras: ObrasDemo;
+  /** Las personas que se registraron, aceptaron una invitación o cambiaron su contraseña en el portal. */
+  usuarios: Usuario[];
+  invitaciones: Invitacion[];
 }
 
 const STORAGE = "tres-llaves:v3";
@@ -76,6 +82,8 @@ export const EMPTY: DemoState = {
   giros: {},
   ledger: [],
   obras: OBRAS_VACIO,
+  usuarios: [],
+  invitaciones: [],
 };
 
 let state: DemoState = EMPTY;
@@ -248,6 +256,28 @@ export function addDonation(donation: Donation) {
   }));
 }
 
+/** Vuelve a los datos de ejemplo. Las cuentas del portal se quedan: son de las personas, no de la demo. */
 export function resetDemo() {
-  update((current) => ({ ...EMPTY, session: current.session, emergencia: current.emergencia }));
+  update((current) => ({ ...EMPTY, session: current.session, emergencia: current.emergencia, usuarios: current.usuarios, invitaciones: current.invitaciones }));
+}
+
+/* ---------- Cuentas del portal ---------- */
+
+/** Guarda una persona: nueva, o la misma con otra contraseña. */
+export function guardarUsuario(usuario: Usuario) {
+  update((current) => ({ ...current, usuarios: [...current.usuarios.filter((item) => item.correo !== usuario.correo), usuario] }));
+}
+
+export function guardarInvitacion(invitacion: Invitacion) {
+  update((current) => ({ ...current, invitaciones: [...current.invitaciones.filter((item) => item.codigo !== invitacion.codigo), invitacion] }));
+}
+
+/** Acepta una invitación: guarda a la persona, gasta la invitación y la deja adentro. */
+export function aceptarInvitacion(codigo: string, usuario: Usuario, at: string) {
+  update((current) => ({
+    ...current,
+    usuarios: [...current.usuarios.filter((item) => item.correo !== usuario.correo), usuario],
+    invitaciones: current.invitaciones.map((item) => (item.codigo === codigo ? { ...item, usada: at } : item)),
+    session: { account: usuario.cuenta, usuario: usuario.correo, ...(usuario.nit ? { nit: usuario.nit } : {}) },
+  }));
 }
