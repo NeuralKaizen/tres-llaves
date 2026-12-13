@@ -42,6 +42,7 @@ export function Cuenta({ dark = false }: { dark?: boolean }) {
   return (
     <Menu
       align="right"
+      className="shrink-0"
       buttonClassName={`h-11 rounded-full pr-3 pl-1.5 transition-colors ${dark ? "text-white hover:bg-white/10" : "text-tinta hover:bg-piedra"}`}
       label={
         <>

@@ -108,23 +108,23 @@ export function Carrusel({ cover }: { cover: MotionValue<number> }) {
       <motion.div aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-black" style={{ opacity: reduce ? 0 : darken }} />
 
       <motion.div className="flex h-full flex-col" style={reduce ? undefined : { opacity: contentOpacity, y: contentY }}>
-        <div className={`${container} grid flex-1 items-center gap-12 pt-28 pb-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16`}>
+        <div className={`${container} grid flex-1 items-center gap-12 pt-28 pb-8 [@media(max-height:700px)]:pt-24 [@media(max-height:700px)]:pb-4 [@media(max-height:520px)]:pt-20 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16`}>
           {/* Lo que es: no cambia con las fotos */}
           <div>
             <WordReveal
               as="h1"
               when="mount"
               text="Cada pago de la emergencia se revisa antes de salir"
-              className="max-w-[13ch] font-display text-[clamp(3rem,5.3vw,5.4rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+              className="max-w-[13ch] font-display text-[clamp(3rem,5.3vw,5.4rem)] leading-[0.95] max-sm:text-[2.6rem] font-semibold tracking-[-0.045em] [@media(max-height:700px)]:text-[clamp(2.4rem,4.4vw,3.6rem)] [@media(max-height:520px)]:text-[2.1rem]"
             />
             <Rise when="mount" delay={0.4}>
-              <p className="mt-7 max-w-[34rem] text-[18.5px] leading-relaxed text-white/85">
+              <p className="mt-7 max-w-[34rem] text-[18.5px] leading-relaxed text-white/85 max-sm:mt-5 max-sm:text-[16px] [@media(max-height:700px)]:mt-4 [@media(max-height:700px)]:text-[16px] [@media(max-height:600px)]:hidden">
                 Estado, ONG, cooperación y empresas registran aquí el gasto de la emergencia. Un pago sale de la caja solo con tres llaves:
                 cupo en el rubro, factura verificada y el recibido de la comunidad. Cualquiera puede seguirlo.
               </p>
             </Rise>
             <Rise when="mount" delay={0.55}>
-              <div className="mt-9 flex flex-wrap gap-3">
+              <div className="mt-9 flex flex-wrap gap-3 max-sm:mt-7 [@media(max-height:700px)]:mt-6">
                 <Link href="#como-funciona" className={button({ variant: "light", size: "lg" })}>
                   Cómo funciona
                 </Link>
@@ -136,8 +136,10 @@ export function Carrusel({ cover }: { cover: MotionValue<number> }) {
           </div>
 
           {/* La emergencia al frente */}
+          {/* En una ventana de escritorio muy baja la tarjeta no cabe al lado: se queda solo el texto. En una laptop
+              de 720 a 820 de alto se encoge (zoom, no scale, para que también ocupe menos) y las píldoras siguen a la vista */}
           <motion.div
-            className="hidden lg:block"
+            className="hidden [@media(max-height:700px)]:[zoom:0.75] [@media(min-height:701px)_and_(max-height:820px)]:[zoom:0.82] [@media(min-width:1024px)_and_(min-height:680px)]:block"
             initial={reduce ? false : { opacity: 0, x: 48 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 1, delay: 0.6, ease: easeSalida }}
@@ -151,8 +153,13 @@ export function Carrusel({ cover }: { cover: MotionValue<number> }) {
         </div>
 
         {/* Controles */}
-        <div className={`${container} flex items-end justify-between gap-6 pb-9`}>
-          <div className="flex flex-wrap gap-2.5" role="group" aria-label="Elegir emergencia">
+        <div className={`${container} flex items-end justify-between gap-3 pb-9 sm:gap-6 [@media(max-height:700px)]:pb-5`}>
+          {/* En el celular las píldoras van en una sola fila que se desliza de lado, en vez de apilarse y salirse por abajo */}
+          <div
+            className="-my-2 flex min-w-0 gap-2.5 overflow-x-auto py-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label="Elegir emergencia"
+          >
             {views.map((item, slide) => (
               <Pildora
                 key={item.emergencia.id}
@@ -177,12 +184,15 @@ export function Carrusel({ cover }: { cover: MotionValue<number> }) {
           </div>
           <Rise when="mount" delay={0.95} y={12}>
             <div className="flex gap-2">
-              <Control label="Emergencia anterior" onClick={() => step(-1)}>
-                <ChevronLeft className="size-5" aria-hidden />
-              </Control>
-              <Control label="Emergencia siguiente" onClick={() => step(1)}>
-                <ChevronRight className="size-5" aria-hidden />
-              </Control>
+              {/* En el celular se cambia tocando las píldoras: las flechas no caben */}
+              <span className="hidden gap-2 sm:flex">
+                <Control label="Emergencia anterior" onClick={() => step(-1)}>
+                  <ChevronLeft className="size-5" aria-hidden />
+                </Control>
+                <Control label="Emergencia siguiente" onClick={() => step(1)}>
+                  <ChevronRight className="size-5" aria-hidden />
+                </Control>
+              </span>
               <Control label={paused ? "Reproducir" : "Pausar"} onClick={() => setUserPaused(!paused)}>
                 {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
               </Control>
@@ -294,7 +304,7 @@ function Pildora({
       initial={reduce ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay, ease: easeSalida }}
-      className={`relative flex items-center gap-3 rounded-full py-1.5 pr-6 pl-1.5 text-left transition-colors duration-300 ${
+      className={`relative flex shrink-0 items-center gap-3 rounded-full py-1.5 pr-6 pl-1.5 text-left transition-colors duration-300 ${
         active ? "bg-white text-tinta" : "bg-black/30 text-white ring-1 ring-white/20 backdrop-blur-md ring-inset hover:bg-black/45"
       }`}
     >
@@ -302,8 +312,8 @@ function Pildora({
         <Image src={info.src} alt="" fill sizes="44px" className="object-cover" style={{ objectPosition: info.focus }} />
       </span>
       <span className="leading-tight">
-        <span className="block text-[14.5px] font-semibold">{emergencia.name}</span>
-        <span className={`block text-[12.5px] ${active ? "text-niebla" : "text-white/65"}`}>
+        <span className="block text-[14.5px] font-semibold whitespace-nowrap">{emergencia.name}</span>
+        <span className={`block text-[12.5px] whitespace-nowrap ${active ? "text-niebla" : "text-white/65"}`}>
           {emergencia.status === "activa" ? `Activa, día ${view.day}` : "Cerrada y calificada"}
         </span>
       </span>

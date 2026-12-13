@@ -58,14 +58,16 @@ function Inner({ account, nit, emergenciaId, children }: { account: Account; nit
   return (
     <PanelContext.Provider value={{ account, nit, emergencia: view.emergencia, view }}>
       <header className="sticky top-0 z-40 bg-noche text-white">
-        <div className={`${container} flex h-[72px] items-center gap-4`}>
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Tres Llaves, inicio">
+        <div className={`${container} flex h-[72px] items-center gap-2 sm:gap-4`}>
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Tres Llaves, inicio">
             <KeyMark className="size-9" light />
           </Link>
-          <span aria-hidden className="h-7 w-px bg-white/15" />
-          <EmergenciaPicker dark current={view.emergencia} options={options} onPick={(next) => setEmergencia(next.id)} />
-          <div className="flex-1" />
-          <Link href={`/emergencias/${view.emergencia.id}`} className="hidden text-[14px] font-medium text-white/65 transition-colors hover:text-white md:block">
+          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-white/15 sm:block" />
+          {/* En el celular el nombre de la emergencia se corta con puntos suspensivos en vez de partirse en cuatro renglones */}
+          <div className="flex min-w-0 flex-1">
+            <EmergenciaPicker dark current={view.emergencia} options={options} onPick={(next) => setEmergencia(next.id)} />
+          </div>
+          <Link href={`/emergencias/${view.emergencia.id}`} className="hidden shrink-0 text-[14px] font-medium text-white/65 transition-colors hover:text-white md:block">
             Ver la página pública
           </Link>
           <Cuenta dark />

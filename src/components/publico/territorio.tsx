@@ -121,12 +121,12 @@ function Cobertura({ municipios, total }: { municipios: MunicipioVista[]; total:
                       value: pct,
                       className: "bg-white",
                       label: "Cubierto",
-                      inside: pct >= 14 ? <span className="num px-4 font-display text-[18px] font-semibold tracking-[-0.02em] text-tinta">{pct} %</span> : undefined,
+                      inside: pct >= 14 ? <span className="num px-4 font-display text-[18px] font-semibold tracking-[-0.02em] text-tinta">{pct}&nbsp;%</span> : undefined,
                     },
                   ]}
                 />
                 <span className="text-[14.5px] text-white/70 md:text-right">
-                  {pct < 14 ? <span className="num mr-2 font-display text-[18px] font-semibold text-white">{pct} %</span> : null}
+                  {pct < 14 ? <span className="num mr-2 font-display text-[18px] font-semibold text-white">{pct}&nbsp;%</span> : null}
                   {number(item.cubiertas)} de {number(item.necesidades.length)} {item.necesidades.length === 1 ? "pedido cubierto" : "pedidos cubiertos"}
                   <span className="mt-0.5 block text-[13px] text-white/45 transition-colors group-hover:text-white/75">Ver sus pedidos</span>
                 </span>
@@ -222,7 +222,7 @@ function Territorio({ id, rubro }: { id: EmergenciaId; rubro: RubroId | null }) 
                   <Dato label="Pedidos cubiertos del todo">
                     {number(item.cubiertas)} de {number(item.necesidades.length)}
                   </Dato>
-                  <Dato label="De lo pedido, con quien lo compre">{Math.round(item.coverage * 100)} %</Dato>
+                  <Dato label="De lo pedido, con quien lo compre">{Math.round(item.coverage * 100)}&nbsp;%</Dato>
                 </dl>
               </div>
               <ul className="divide-y divide-linea border-y border-linea">

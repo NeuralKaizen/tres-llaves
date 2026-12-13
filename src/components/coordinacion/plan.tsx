@@ -230,7 +230,7 @@ function PlanEditor({
               >
                 <div className="shrink-0 lg:w-[11rem] lg:pb-1 lg:pl-2">
                   <p className="text-[13px] text-white/60">Suman</p>
-                  <p className={`num font-display text-[28px] leading-none font-semibold tracking-[-0.03em] ${total === 100 ? "text-white" : "text-[#ffb4aa]"}`}>{total} %</p>
+                  <p className={`num font-display text-[28px] leading-none font-semibold tracking-[-0.03em] ${total === 100 ? "text-white" : "text-[#ffb4aa]"}`}>{total}&nbsp;%</p>
                   <p className={`mt-1 text-[13px] ${total === 100 ? "text-white/60" : "text-[#ffb4aa]"}`}>
                     {total !== 100 ? status : motivo.trim().length < 4 ? "Falta el motivo" : "Listo para guardar"}
                   </p>
@@ -502,11 +502,11 @@ function Sugerencia({ sugerencia, draft }: { sugerencia: Pcts; draft: Pcts }) {
             </span>
             <span className="md:text-right">
               <span className="block text-[13px] text-niebla">Sugerido</span>
-              <span className="num text-[18px] font-semibold text-niebla">{sugerencia[id]} %</span>
+              <span className="num text-[18px] font-semibold text-niebla">{sugerencia[id]}&nbsp;%</span>
             </span>
             <span className="md:text-right">
               <span className="block text-[13px] text-niebla">Tu reparto</span>
-              <span className="num text-[18px] font-semibold text-tinta">{draft[id]} %</span>
+              <span className="num text-[18px] font-semibold text-tinta">{draft[id]}&nbsp;%</span>
             </span>
             <span className="text-[14.5px] text-tinta md:text-right">{diff === 0 ? "Igual" : `${puntos(Math.abs(diff))} ${diff > 0 ? "más" : "menos"}`}</span>
           </li>

@@ -469,7 +469,7 @@ export function MiPagoFila({ pago }: { pago: Pago }) {
     <li>
       <Link
         href={`/emergencias/${pago.emergencia}/pagos/${pago.entrega.folio}`}
-        className="group grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-5 transition-colors hover:bg-white/70 md:grid-cols-[5rem_minmax(0,1.6fr)_minmax(0,1fr)_6rem_7.5rem_5.5rem_7.5rem] md:px-3"
+        className="group grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-5 transition-colors hover:bg-white/70 lg:grid-cols-[5rem_minmax(0,1.6fr)_minmax(0,1fr)_6rem_7.5rem_5.5rem_7.5rem] lg:px-3"
       >
         <span className="num text-[14px] text-niebla">{date ? dateTiny(date) : ""}</span>
         <span className="min-w-0">
@@ -480,9 +480,15 @@ export function MiPagoFila({ pago }: { pago: Pago }) {
           <span className="block truncate text-[14px] text-niebla">
             <span className="num">{pago.entrega.folio}</span> con {number(pago.entrega.qty)} {pago.asignacion.unit}
           </span>
+          {/* Sin la columna del código (celular y tablet), el código va debajo del pago */}
+          {showCode ? (
+            <span className="num mt-2 inline-block rounded-lg bg-piedra px-2 py-1 font-display text-[15px] font-semibold tracking-[0.14em] text-tinta lg:hidden" aria-label={`Código de la junta ${pago.entrega.code}`}>
+              {pago.entrega.code}
+            </span>
+          ) : null}
         </span>
-        <span className="hidden min-w-0 truncate text-[14.5px] text-niebla md:block">{pago.provider?.name ?? "Sin proveedor"}</span>
-        <span className="hidden md:block">
+        <span className="hidden min-w-0 truncate text-[14.5px] text-niebla lg:block">{pago.provider?.name ?? "Sin proveedor"}</span>
+        <span className="hidden lg:block">
           {showCode ? (
             <span className="num rounded-lg bg-piedra px-2 py-1 font-display text-[15px] font-semibold tracking-[0.14em] text-tinta" aria-label={`Código de la junta ${pago.entrega.code}`}>
               {pago.entrega.code}
@@ -490,10 +496,10 @@ export function MiPagoFila({ pago }: { pago: Pago }) {
           ) : null}
         </span>
         <span className="num text-right font-display text-[18px] font-semibold tracking-[-0.02em] text-tinta">{money(pago.entrega.amount)}</span>
-        <span className="hidden justify-center md:flex">
+        <span className="hidden justify-center lg:flex">
           <KeyDots keys={pago.keys} />
         </span>
-        <span className="hidden items-center justify-end gap-2 md:flex">
+        <span className="hidden items-center justify-end gap-2 lg:flex">
           {esperaFirma(pago) ? <span className={chip("espera")}>{account.firma ? "Tu firma" : "Espera la firma"}</span> : <PhaseChip phase={pago.phase} rejected={pago.rejected} />}
           <ArrowUpRight className="size-4 text-humo transition-colors group-hover:text-tinta" aria-hidden />
         </span>
@@ -504,7 +510,7 @@ export function MiPagoFila({ pago }: { pago: Pago }) {
 
 export function MiPagoFilaHead() {
   return (
-    <div className="hidden grid-cols-[5rem_minmax(0,1.6fr)_minmax(0,1fr)_6rem_7.5rem_5.5rem_7.5rem] gap-x-6 px-3 pb-3 text-[13px] font-medium text-niebla md:grid">
+    <div className="hidden grid-cols-[5rem_minmax(0,1.6fr)_minmax(0,1fr)_6rem_7.5rem_5.5rem_7.5rem] gap-x-6 px-3 pb-3 text-[13px] font-medium text-niebla lg:grid">
       <span>Fecha</span>
       <span>Qué compraste</span>
       <span>Proveedor</span>

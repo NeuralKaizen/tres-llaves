@@ -864,7 +864,7 @@ function Rotulos({ disposicion, activa }: { disposicion: Disposicion | null; act
               </motion.p>
               <div className="absolute" style={{ left: rotulo.x, top: disposicion.base + 12, width: rotulo.ancho + 22 }}>
                 <p className={`text-[13px] leading-tight font-semibold ${rotulo.key === SIN_ASIGNAR ? "text-white/55" : "text-white"}`}>{rotulo.label}</p>
-                <p className="num mt-1 text-[12px] text-white/45">{percent(rotulo.value, total)} %</p>
+                <p className="num mt-1 text-[12px] text-white/45">{percent(rotulo.value, total)}&nbsp;%</p>
               </div>
             </div>
           ))

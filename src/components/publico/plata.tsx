@@ -82,6 +82,7 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
         <Barra
           grow
           className="h-28 rounded-[24px]"
+          rotulo="largo"
           track="bg-white/5"
           gap="border-noche"
           total={totales.comprometido}
@@ -277,7 +278,7 @@ export function PlataPublica({ id }: { id: EmergenciaId }) {
                     {percent(rubro.assigned, now.tope)} % del tope asignado, {money(rubro.paid)} ya girados
                   </span>
                 </span>
-                <Col label="Del plan">{rubro.pct} %</Col>
+                <Col label="Del plan">{rubro.pct}&nbsp;%</Col>
                 <Col label="Tope">
                   <CountUp value={now.tope} format={money} />
                 </Col>

@@ -47,7 +47,7 @@ export function MoneyFlow({ totales }: { totales: Totales }) {
             </dt>
             <dd className="mt-1.5">
               <span className="num font-display text-[28px] font-semibold tracking-[-0.03em] text-tinta">{money(part.value)}</span>
-              <span className="ml-2 text-[14px] text-niebla">{percent(part.value, total)} %</span>
+              <span className="ml-2 text-[14px] text-niebla">{percent(part.value, total)}&nbsp;%</span>
             </dd>
           </div>
         ))}

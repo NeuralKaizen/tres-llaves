@@ -237,7 +237,8 @@ export function DondeFalta() {
           style={pinned ? { opacity: titulo, y: tituloY } : undefined}
         >
           <div className="max-w-[26rem]">
-            <h2 className="font-display text-[clamp(2.4rem,4vw,3.6rem)] leading-[1] font-semibold tracking-[-0.04em] text-tinta">Dónde falta ayuda</h2>
+            {/* El título puede salirse del ancho del texto: en pantalla grande cabe en un renglón, como «Así viaja un peso» */}
+            <h2 className="font-display text-[clamp(2.4rem,4vw,3.6rem)] leading-[1] font-semibold tracking-[-0.04em] text-tinta sm:w-max">Dónde falta ayuda</h2>
             <p className="mt-4 text-[17px] leading-relaxed text-niebla">
               Colombia en papel: cada hoja es una franja de altura. Cada alfiler es una emergencia que gira su plata con Tres Llaves; rojo si todavía le falta.
             </p>

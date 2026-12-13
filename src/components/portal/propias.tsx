@@ -128,7 +128,7 @@ function Rubros({ view, nota = "Ninguna orden gira el Cupo si su rubro ya no tie
         {view.rubros.map((rubro) => (
           <li key={rubro.id} className="grid grid-cols-[minmax(0,150px)_1fr_auto] items-center gap-4 border-t border-linea py-3">
             <p className="truncate text-[14.5px] text-tinta">
-              {rubro.name} <span className="num text-niebla">{rubro.pct} %</span>
+              {rubro.name} <span className="num text-niebla">{rubro.pct}&nbsp;%</span>
             </p>
             <Barra
               partes={[

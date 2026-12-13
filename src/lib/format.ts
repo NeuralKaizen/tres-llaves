@@ -5,8 +5,8 @@ const dayMonth = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "shor
 
 export function cop(value: number): string {
   if (value >= 1e12) return `$${decimal.format(value / 1e12)} billones`;
-  if (value >= 1e9) return `$${decimal.format(value / 1e9)} mil M`;
-  if (value >= 1e6) return `$${decimal.format(value / 1e6)} M`;
+  if (value >= 1e9) return `$${decimal.format(value / 1e9)} mil\u00a0M`;
+  if (value >= 1e6) return `$${decimal.format(value / 1e6)}\u00a0M`;
   return `$${whole.format(value)}`;
 }
 

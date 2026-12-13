@@ -76,7 +76,7 @@ export function ObraPublica({ id }: { id: EmergenciaId }) {
           lead={`${obra.objeto} Los precios se pactaron en el contrato antes de empezar, y la plata de cada parte sale solo con el acta que aprueba la interventoría y una factura igual a esa acta.`}
           aside={
             <div className="lg:text-right">
-              <p className="num font-display text-[clamp(3rem,5.4vw,5rem)] leading-none font-semibold tracking-[-0.045em] text-tinta">{Math.round(vista.comprobado)} %</p>
+              <p className="num font-display text-[clamp(3rem,5.4vw,5rem)] leading-none font-semibold tracking-[-0.045em] text-tinta">{Math.round(vista.comprobado)}&nbsp;%</p>
               <p className="mt-3 max-w-[18rem] text-[15.5px] leading-snug text-niebla lg:ml-auto">de la obra está comprobada. Se ha girado el {vista.girado} % de la plata.</p>
             </div>
           }

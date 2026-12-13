@@ -148,7 +148,8 @@ export function Recorrido() {
   const section = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState({ offsets: [] as number[], last: 0, enter: 1600 });
+  const recibo = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState({ offsets: [] as number[], last: 0, enter: 1600, scale: 1 });
   const [stage, setStage] = useState(0);
   const [oscuro, setOscuro] = useState(true);
   const [listo, setListo] = useState(false);
@@ -194,12 +195,16 @@ export function Recorrido() {
     if (!node || !box || !pinned) return;
     const measure = () => {
       const offsets = (Array.from(node.children) as HTMLElement[]).map((card) => card.offsetLeft);
-      setLayout({ offsets, last: offsets[offsets.length - 1] ?? 0, enter: window.innerWidth - box.getBoundingClientRect().left + 40 });
+      // En una pantalla baja el recibo se achica para caber en el alto que le queda, en vez de cortarse abajo
+      const alto = recibo.current?.offsetHeight ?? 0;
+      const scale = alto > 0 ? Math.min(1, Math.max(0.7, box.clientHeight / alto)) : 1;
+      setLayout({ offsets, last: offsets[offsets.length - 1] ?? 0, enter: window.innerWidth - box.getBoundingClientRect().left + 40, scale });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     observer.observe(box);
+    if (recibo.current) observer.observe(recibo.current);
     return () => observer.disconnect();
   }, [pinned]);
 
@@ -252,7 +257,7 @@ export function Recorrido() {
 
         <motion.section
           aria-labelledby="recorrido-titulo"
-          className={pinned ? "flex h-full origin-top flex-col pt-[124px] pb-10" : undefined}
+          className={pinned ? "flex h-full origin-top flex-col pt-[124px] pb-10 [@media(max-height:820px)]:pt-[100px] [@media(max-height:820px)]:pb-6" : undefined}
           style={pinned ? { y: subeY, scale: subeScale } : undefined}
         >
           <div className={`${container} flex flex-wrap items-end justify-between gap-x-12 gap-y-6`}>
@@ -260,17 +265,17 @@ export function Recorrido() {
               <h2 id="recorrido-titulo" className="font-display text-[clamp(2.4rem,4vw,3.6rem)] leading-[1] font-semibold tracking-[-0.04em] text-tinta">
                 Así viaja un peso
               </h2>
-              <p className="mt-4 text-[17px] leading-relaxed text-niebla">
+              <p className="mt-4 text-[17px] leading-relaxed text-niebla [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:text-[15.5px]">
                 Un pago del terremoto, del pedido de la alcaldía al giro. Cada llave la gira alguien distinto y ninguna se salta.
               </p>
             </div>
             <Pasos pasos={pasos} stage={reached} pinned={pinned} />
           </div>
 
-          <div ref={area} className={`${container} relative mt-10 flex-1`}>
+          <div ref={area} className={`${container} relative mt-10 min-h-0 flex-1 [@media(max-height:820px)]:mt-6`}>
             {pinned ? (
               <>
-                <div className="absolute top-0 left-6 z-20 lg:left-10" style={{ width: RECIBO }}>
+                <div ref={recibo} className="absolute top-0 left-6 z-20 origin-top-left lg:left-10" style={{ width: RECIBO, transform: layout.scale < 1 ? `scale(${layout.scale})` : undefined }}>
                   <Recibo pago={pago} stage={reached} />
                 </div>
                 <motion.div className="absolute top-10 max-w-[28rem]" style={{ left: `calc(2.5rem + ${PUERTA + 24}px)`, opacity: gancho }}>
@@ -387,7 +392,7 @@ function Estacion({
       }`}
     >
       {info ? (
-        <div className="relative h-[38%] min-h-44 shrink-0 overflow-hidden">
+        <div className={`relative overflow-hidden ${pinned ? "min-h-0 flex-[0_1_38%]" : "h-52 shrink-0"}`}>
           <motion.div className="absolute -inset-x-20 inset-y-0" style={pinned ? { x: photoX } : undefined}>
             <Image src={info.src} alt={info.alt} fill sizes="34rem" className="object-cover" style={{ objectPosition: info.focus }} />
           </motion.div>
@@ -403,7 +408,7 @@ function Estacion({
         </div>
       ) : null}
 
-      <div className="flex flex-1 flex-col p-8">
+      <div className={`flex flex-col p-8 [@media(max-height:820px)]:p-6 ${info && pinned ? "flex-[1_0_auto]" : "flex-1"}`}>
         {final ? <span className="grid size-10 place-items-center rounded-full bg-white text-[16px] font-semibold text-tinta">{n}</span> : null}
         <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] ${final ? "mt-6 text-white/70" : "text-niebla"}`}>
           <span className={`font-semibold ${final ? "text-white" : "text-tinta"}`}>{paso.who}</span>
@@ -413,11 +418,11 @@ function Estacion({
             </span>
           ) : null}
         </p>
-        <h3 className="mt-3 font-display text-[28px] leading-[1.05] font-semibold tracking-[-0.03em]">{paso.title}</h3>
-        <p className={`mt-3 text-[15.5px] leading-relaxed ${final ? "text-white/80" : "text-niebla"}`}>{paso.text}</p>
+        <h3 className="mt-3 font-display text-[28px] leading-[1.05] font-semibold tracking-[-0.03em] [@media(max-height:820px)]:text-[24px]">{paso.title}</h3>
+        <p className={`mt-3 text-[15.5px] leading-relaxed [@media(max-height:820px)]:text-[14.5px] ${paso.noGira || final ? "mb-5" : ""} ${final ? "text-white/80" : "text-niebla"}`}>{paso.text}</p>
 
         {paso.noGira ? (
-          <Link href={paso.noGira.href} className="group mt-auto block rounded-2xl bg-alerta-50 px-4 py-3 transition-colors hover:bg-alerta-100">
+          <Link href={paso.noGira.href} className={`group mt-auto block rounded-2xl bg-alerta-50 px-4 py-3 transition-colors hover:bg-alerta-100`}>
             <span className="flex items-center justify-between gap-3 text-[13px] font-semibold text-alerta">
               No gira
               <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
