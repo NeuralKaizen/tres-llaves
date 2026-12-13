@@ -100,6 +100,39 @@ export function ciiuCompatible(ciius: string[], rubros: RubroId[]): { ok: boolea
   return { ok: sin.length < rubros.length, sin };
 }
 
+/** Los rubros que permite una actividad registrada. El comercio no especializado (4690) no dice cuáles: ninguno. */
+export function rubrosDeCiiu(ciius: string[]): RubroId[] {
+  return (Object.keys(CIIU_RUBRO) as RubroId[]).filter((rubro) => CIIU_RUBRO[rubro].some((prefix) => ciius.some((code) => code.startsWith(prefix))));
+}
+
+/** Lo que el RUES dice de una empresa, para llenar su expediente apenas se registra con el NIT. */
+export interface DatosRues {
+  name: string;
+  /** AAAA-MM-DD, o vacía si el RUES no la trae. */
+  founded: string;
+  /** Su actividad principal como la registró en la cámara de comercio. */
+  actividad: string;
+  ciius: string[];
+  rubros: RubroId[];
+}
+
+/** Null si el RUES no respondió o no tiene ese NIT. */
+export function datosDesdeRues(respuesta: Respuesta): DatosRues | null {
+  const rues = datos(respuesta);
+  if (!rues || !rues.found) return null;
+  const entity = rec(rues.entity);
+  const actividades = [entity.primary_activity, entity.secondary_activity, entity.ciiu_3, entity.ciiu_4].map(rec);
+  const ciius = actividades.map((activity) => str(activity.code)).filter(Boolean);
+  const principal = str(actividades[0]?.description);
+  return {
+    name: str(entity.name),
+    founded: day(entity.registration_date) ?? "",
+    actividad: principal ? `${principal.charAt(0).toUpperCase()}${principal.slice(1).toLowerCase()}` : "",
+    ciius,
+    rubros: rubrosDeCiiu(ciius),
+  };
+}
+
 /* ---------- El perfil ---------- */
 
 export interface Contexto {

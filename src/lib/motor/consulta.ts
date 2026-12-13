@@ -26,7 +26,7 @@ async function pedir(query: Record<string, string>): Promise<Respuesta> {
 }
 
 /** Una fuente: si no termina a tiempo, Croma devuelve un trabajo y se le pregunta cada tres segundos. */
-async function fuente(id: string, doc: string, tipo?: string): Promise<Respuesta> {
+export async function fuente(id: string, doc: string, tipo?: string): Promise<Respuesta> {
   let respuesta = await pedir({ fuente: id, doc, ...(tipo ? { tipo } : {}) });
   for (let i = 0; respuesta.estado === "pendiente" && respuesta.job && i < 25; i++) {
     await espera(3000);
