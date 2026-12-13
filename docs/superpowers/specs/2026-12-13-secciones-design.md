@@ -99,3 +99,12 @@ Las pruebas usan node:test con `pnpm exec tsx --test`.
 - El movimiento de cada capítulo de Cómo funciona, siempre con contenido real.
 - Los nombres de las juntas y los códigos de ejemplo.
 - Si «Sigue la plata» necesita ajustes para vivir fuera de la portada.
+
+## Después: «Gira tú las llaves» en Cómo funciona
+
+El usuario eligió darle personalidad a Cómo funciona con las tres llaves como capítulos para girar con las reglas de verdad. La sección de las tres columnas (`llaves.tsx`) sale de la página y se borra; `ElGiro` y `Quien` se quedan.
+
+- **Cupo** (blanco): dos controles, la plata que entra o sale de la caja y los puntos del reparto para el rubro de la compra. Los topes se recalculan con `topes()` sobre los rubros del terremoto, y la carpa de San José del Palmar ($750 M) pasa o no pasa. Estado local: no se guarda nada.
+- **Datos** (piedra): las tres facturas de `ejemplosDeFactura` para TL-TER-0121; `revisarPorParte` las revisa parte por parte y la parte revisada se marca en el papel. Arranca cuando la factura entra en pantalla.
+- **Recibido** (blanco): el SMS de la entrega TL-TER-0103 a Tadó en un celular; «llegó todo» o «llegaron 7.500». Muestra qué se gira y lleva a /confirmar con el mismo código para hacerlo de verdad.
+- Abre con el arca de tres llaves de las cajas reales de la Colonia (oficiales reales distintos con cada llave).
