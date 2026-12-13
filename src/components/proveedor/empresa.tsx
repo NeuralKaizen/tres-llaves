@@ -54,11 +54,16 @@ export function ProveedorEmpresa() {
  * para inscribir a un proveedor: pasa por las mismas revisiones y queda en la bitácora quién lo inscribió.
  */
 export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider) => void; entidad?: string }) {
-  const { emergencia, demo, view } = useProveedor();
+  const { emergencia, demo, view, nit: sesionNit } = useProveedor();
   const router = useRouter();
   const siguiente = useSearchParams().get("siguiente");
   const reduce = useReducedMotion();
-  const [borrador, setBorrador] = useState<Borrador>(BORRADOR_VACIO);
+  // Si la empresa se registró en /entrar con su NIT, el expediente arranca con ese NIT (y, si es una empresa de
+  // ejemplo, con todos sus datos). Quien inscribe a otra empresa arranca en blanco.
+  const [borrador, setBorrador] = useState<Borrador>(() => {
+    if (entidad || !sesionNit) return BORRADOR_VACIO;
+    return EJEMPLOS_INSCRIPCION.find((ejemplo) => sameNit(ejemplo.borrador.nit, sesionNit))?.borrador ?? { ...BORRADOR_VACIO, nit: sesionNit };
+  });
   const [intento, setIntento] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [ronda, setRonda] = useState(0);
