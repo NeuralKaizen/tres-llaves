@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import { Capitulo, type FranjaTone } from "@/components/compras/partes";
 import { usePanel } from "@/components/shell/panel-shell";
-import { money } from "@/lib/llaves";
+import { dateShort, money } from "@/lib/llaves";
 import type { ObraVista } from "@/lib/obras/calculo";
 import { obraDelContratista, obrasDeLaEntidad } from "@/lib/obras/datos";
 import { useObra } from "@/lib/obras/flujo";
@@ -72,14 +72,29 @@ export function tareasDelContratista(vista: ObraVista): Tarea[] {
       });
     }
   }
+  // Las anotaciones sin responder van antes del folio: tienen plazo y, vencidas, las ve la entidad.
+  for (const nota of vista.notas.filter((item) => item.estado === "abierta" || item.estado === "vencida")) {
+    const quien = nota.de === "interventoria" ? "la interventoría" : "la supervisión";
+    tareas.push({
+      id: `nota-${nota.id}`,
+      tone: nota.estado === "vencida" ? "alerta" : "espera",
+      titulo: nota.estado === "vencida" ? `Una anotación de ${quien} lleva ${nota.vencida === 1 ? "un día vencida" : `${nota.vencida} días vencida`}` : `Tienes una anotación de ${quien} por responder`,
+      detalle: `«${nota.texto}» ${nota.estado === "vencida" ? `Tenías hasta el ${dateShort(nota.plazo)}` : `Tienes hasta el ${dateShort(nota.plazo)}`}. Tu respuesta queda escrita en la bitácora y quien la pidió la cierra.`,
+      href: "/proveedor/obra",
+      accion: "Responder",
+    });
+  }
   if (!vista.reportoHoy) {
     tareas.push({
       id: "reporte",
       tone: "espera",
-      titulo: "Falta el reporte de hoy",
-      detalle: vista.racha > 0 ? `Llevas ${vista.racha} días seguidos sin reportar. Un día sin reporte queda a la vista en la página pública.` : "Di qué se hizo, en qué parte de la obra y cuánto quedó terminado.",
+      titulo: "Falta el folio de hoy",
+      detalle:
+        vista.racha > 0
+          ? `Llevas ${vista.racha} días hábiles seguidos sin folio. Esos días ya no se pueden llenar y quedan a la vista en la página pública.`
+          : "Qué se hizo, cuánto, con quién, el tiempo, la seguridad y las fotos. Lo firma el residente y ya no se edita.",
       href: "/proveedor/obra",
-      accion: "Reportar hoy",
+      accion: "Firmar el folio de hoy",
     });
   }
   for (const hito of vista.hitos.filter((item) => item.estado === "por-junta")) {
@@ -102,8 +117,16 @@ export function tareasDelContratista(vista: ObraVista): Tarea[] {
     tareas.push({
       id: "pendientes",
       tone: "neutral",
-      titulo: `${vista.pendientes.length === 1 ? "Un reporte espera" : `${vista.pendientes.length} reportes esperan`} a la interventoría`,
-      detalle: "Mientras no los confirme en el sitio no cuentan como avance.",
+      titulo: `${vista.pendientes.length === 1 ? "Un folio espera" : `${vista.pendientes.length} folios esperan`} a la interventoría`,
+      detalle: "Mientras no los mida en el sitio no cuentan como avance.",
+    });
+  }
+  if (vista.atraso >= 5) {
+    tareas.push({
+      id: "atraso",
+      tone: "neutral",
+      titulo: `Vas ${Math.round(vista.atraso)} puntos atrás del programa`,
+      detalle: `El programa pactado pide ${Math.round(vista.programado)} % hoy y la interventoría ha medido ${Math.round(vista.comprobado)} %. Lo ven igual la entidad y la ciudadanía.`,
     });
   }
   return tareas;
@@ -128,13 +151,13 @@ export function ObraHoyContratista({ tone = "white" }: { tone?: FranjaTone }) {
           </Link>
         }
       >
-        {tareas.length ? <Tareas tareas={tareas} /> : <p className="text-[16px] text-niebla">Ya reportaste hoy y no hay facturas por presentar.</p>}
+        {tareas.length ? <Tareas tareas={tareas} /> : <p className="text-[16px] text-niebla">Ya firmaste el folio de hoy y no hay anotaciones ni facturas por atender.</p>}
       </Capitulo>
       <Capitulo
         tone="piedra"
         id="obra-avance"
         title="Tu obra, tu plata y tu plazo"
-        lead="El avance no lo escribe nadie: sale de las cantidades que la interventoría confirmó."
+        lead={`El avance no lo escribe nadie: sale de las cantidades que la interventoría midió. El programa pactado pide ${Math.round(vista.programado)} % hoy.`}
         action={
           <Link href={`/emergencias/${vista.obra.emergencia}/obra`} className={button({ variant: "secondary", size: "sm" })}>
             Ver la página pública de la obra
