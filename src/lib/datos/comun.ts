@@ -12,7 +12,7 @@ export const ACTORS: Actor[] = [
   { id: "cooperacion", name: "Cooperación internacional", kind: "Cooperación" },
   { id: "fundacion-pacifico", name: "Fundación Manos del Pacífico", kind: "ONG" },
   { id: "fundacion-agua-viva", name: "Fundación Agua Viva", kind: "ONG" },
-  { id: "empresas", name: "Aportes de empresas", kind: "Privado" },
+  { id: "empresas", name: "Alianza Empresarial por el Chocó", kind: "Privado" },
   { id: "personas", name: "Donaciones de personas", kind: "Personas" },
 ];
 

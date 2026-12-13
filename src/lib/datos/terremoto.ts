@@ -568,7 +568,7 @@ export const TERREMOTO: Emergencia = {
     { at: "2026-12-03T09:00:00", who: "Fondo nacional de la emergencia", what: "Publicó la convocatoria de 600 carpas para San José del Palmar; albergue no tiene cupo para asignarla" },
     { at: "2026-11-02T11:30:00", who: "Coordinación de la emergencia", what: "Bajó albergue de 25 % a 22 % y subió agua potable de 23 % a 26 %: albergue quedó en su tope" },
     { at: "2026-09-15T15:30:00", who: "Cooperación internacional", what: "Comprometió $2.000 M con convenio firmado" },
-    { at: "2026-09-01T10:15:00", who: "Aportes de empresas", what: "Comprometieron $450 M con certificados de donación" },
+    { at: "2026-09-01T10:15:00", who: "Alianza Empresarial por el Chocó", what: "Comprometió $450 M con certificados de donación" },
     { at: "2026-08-25T14:00:00", who: "Fundación Manos del Pacífico", what: "Comprometió $600 M con carta de compromiso" },
     { at: "2026-08-14T08:30:00", who: "Fondo nacional de la emergencia", what: "Comprometió $9.000 M con resolución de asignación de recursos" },
     { at: "2026-08-12T17:45:00", who: "Gobernación del Chocó", what: "Comprometió $3.000 M con decreto de calamidad pública" },
