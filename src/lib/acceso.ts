@@ -37,9 +37,9 @@ export function ingresar(usuario: string, clave: string, inscritas: Provider[]):
     // Una empresa inscrita sin cuenta de ejemplo entra con la cuenta de las empresas nuevas y su NIT.
     const nueva = ACCOUNTS.find((account) => account.id === "empresa-nueva");
     if (empresa && nueva) return { ok: true, account: nueva, session: { account: nueva.id, nit: empresa.nit } };
-    return { ok: false, campo: "usuario", error: "Ese NIT no está inscrito. Si eres proveedor, regístrate a la derecha" };
+    return { ok: false, campo: "usuario", error: "Ese NIT no está inscrito. Si eres proveedor, regístrate" };
   }
-  return { ok: false, campo: "usuario", error: `No hay una cuenta con ese usuario. Prueba con uno de los de abajo` };
+  return { ok: false, campo: "usuario", error: "No hay una cuenta con ese usuario. Prueba con una de las cuentas de la demo" };
 }
 
 export type Registro = { ok: true; nit: string } | { ok: false; error: string; campo: "nit" | "correo" | "clave" };
@@ -47,12 +47,13 @@ export type Registro = { ok: true; nit: string } | { ok: false; error: string; c
 /** Revisa el registro de una empresa: un NIT con su dígito de verificación, un correo y una contraseña. */
 export function registrar(nit: string, correo: string, clave: string, inscritas: Provider[]): Registro {
   if (!isValidNit(nit)) return { ok: false, campo: "nit", error: "Escribe los 9 dígitos del NIT y el de verificación" };
+  // Primero si ya está inscrita: las empresas de ejemplo tienen NIT inventados, sin un dígito de verificación real.
+  const ya = inscritas.find((provider) => sameNit(provider.nit, nit));
+  if (ya) return { ok: false, campo: "nit", error: `${ya.name} ya está inscrita: entra con su NIT` };
   // Las empresas inventadas de la demo no tienen un dígito de verificación real; los NIT reales sí se revisan.
   if (!esInventada(nit) && dvNit(digitsOf(nit).slice(0, 9)) !== Number(digitsOf(nit)[9])) {
     return { ok: false, campo: "nit", error: "El dígito de verificación no corresponde a ese NIT" };
   }
-  const ya = inscritas.find((provider) => sameNit(provider.nit, nit));
-  if (ya) return { ok: false, campo: "nit", error: `${ya.name} ya está inscrita: entra con su NIT a la izquierda` };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return { ok: false, campo: "correo", error: "Escribe un correo de contacto" };
   if (clave.length < CLAVE_MINIMA) return { ok: false, campo: "clave", error: `La contraseña tiene al menos ${CLAVE_MINIMA} caracteres` };
   return { ok: true, nit: formatNit(nit) };
