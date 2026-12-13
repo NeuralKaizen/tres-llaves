@@ -125,6 +125,16 @@ html.lenis body {
   animation: ken-burns 24s ease-in-out infinite alternate;
 }
 
+/* El avance del carrusel de la portada: la línea de la píldora activa se llena */
+@keyframes progreso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Algo que espera: un anillo maíz que late suave alrededor del punto */
 @keyframes espera {
   0%,

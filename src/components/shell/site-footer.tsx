@@ -13,7 +13,6 @@ const COLUMNS = [
   {
     title: "Participa",
     links: [
-      { href: "/aportar", label: "Aporta a una necesidad" },
       { href: "/confirmar", label: "Confirma una entrega" },
       { href: "/entrar", label: "Postula tu empresa" },
     ],

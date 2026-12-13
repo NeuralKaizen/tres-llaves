@@ -31,6 +31,8 @@ export interface Municipio {
   department: string;
   /** Familias en el registro único de damnificados. */
   families: number;
+  /** Dónde queda, [longitud, latitud]: el centro del municipio según el censo del DANE (2018). */
+  coords?: [number, number];
 }
 
 /** Lo que el territorio dice que le falta, según la evaluación de daños de la alcaldía. */

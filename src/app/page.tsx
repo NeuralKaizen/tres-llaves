@@ -1,28 +1,22 @@
-import { Leccion } from "@/components/inicio/leccion";
-import { LlavesSeccion } from "@/components/inicio/llaves-seccion";
-import { Participa } from "@/components/inicio/participa";
-import { Porque } from "@/components/inicio/porque";
+import { DondeFalta } from "@/components/inicio/donde-falta";
 import { Portada } from "@/components/inicio/portada";
-import { Viaje } from "@/components/inicio/viaje";
+import { Recorrido } from "@/components/inicio/recorrido";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SiteHeader } from "@/components/shell/site-header";
 
 /**
- * La portada se lee por capítulos, cada uno con su carácter: la promesa sobre la foto, el problema en oscuro, el
- * viaje de un peso con el recibo fijo, las tres llaves en blanco, la lección de la emergencia cerrada y cómo
- * participar.
+ * La portada sigue el recorrido de GeoAid en cuatro secciones (ver docs/portada-v3.md): el carrusel de emergencias,
+ * el viaje de un peso de lado, el mapa 3D del terremoto y el cierre. Falta el cierre.
  */
 export default function Inicio() {
   return (
     <>
       <SiteHeader overlay />
       <main>
-        <Portada />
-        <Porque />
-        <Viaje />
-        <LlavesSeccion />
-        <Leccion />
-        <Participa />
+        <Portada>
+          <Recorrido />
+          <DondeFalta />
+        </Portada>
       </main>
       <SiteFooter />
     </>
