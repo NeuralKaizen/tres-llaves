@@ -148,3 +148,18 @@ html.lenis body {
 @utility animate-espera {
   animation: espera 2.2s ease-out infinite;
 }
+
+/* Un alfiler donde todavía falta ayuda: un anillo que se abre y se apaga */
+@keyframes latido {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@utility animate-latido {
+  animation: latido 2.6s ease-out infinite;
+}
