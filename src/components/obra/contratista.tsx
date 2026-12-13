@@ -294,7 +294,11 @@ export function ObraContratista() {
         title={hoyReporte ? "Ya reportaste hoy" : "El reporte de hoy"}
         lead={
           hoyReporte
-            ? "Queda esperando a que la interventoría lo confirme en su próxima visita. Mientras tanto no cuenta como avance."
+            ? hoyReporte.estado === "confirmado"
+              ? "La interventoría ya lo confirmó en el sitio: cuenta como avance."
+              : hoyReporte.estado === "no-coincide"
+                ? "La interventoría dejó escrito que no coincide con lo que encontró. No cuenta como avance hasta que se corrija."
+                : "Queda esperando a que la interventoría lo confirme en su próxima visita. Mientras tanto no cuenta como avance."
             : `${dateLong(vista.hoy)}.${vista.racha > 0 ? ` Llevas ${vista.racha} días seguidos sin reportar: esos días ya no se pueden llenar y se ven en la página pública.` : ""}`
         }
       >

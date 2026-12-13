@@ -141,11 +141,12 @@ export function Expediente({ vista }: { vista: ObraVista }) {
 
   return (
     <div className="grid gap-12">
-      <div>
+      {/* min-w-0: sin esto la tabla del presupuesto ensancha la página en celular en vez de desplazarse sola. */}
+      <div className="min-w-0">
         <h3 className="mb-4 text-[15px] font-semibold text-tinta">Antes de empezar</h3>
         <Lista filas={antes} />
       </div>
-      <div>
+      <div className="min-w-0">
         <h3 className="mb-4 text-[15px] font-semibold text-tinta">Lo que va dejando la obra</h3>
         <Lista filas={durante} />
       </div>
