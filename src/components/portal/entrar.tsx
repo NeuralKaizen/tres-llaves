@@ -40,8 +40,8 @@ const FRENTES: { perfil: Perfil | "obra"; como: string }[] = [
   { perfil: "compra", como: "Te invita tu entidad. Publicas lo que falta y eliges la oferta." },
   { perfil: "ordenador", como: "Te invita tu entidad. Firmas las órdenes, nunca la de una oferta que elegiste." },
   { perfil: "financiador", como: "Tres Llaves crea la cuenta cuando se firma el convenio. Delegas el cupo." },
-  { perfil: "proveedor", como: "Te registras tú, con el NIT de tu empresa. Facturas lo que entregaste." },
-  { perfil: "obra", como: "El contratista firma el folio de cada día, la interventoría mide en el sitio y la coordinación decide lo frenado." },
+  { perfil: "proveedor", como: "Te registras tú, con el NIT de tu empresa. Facturas lo que entregaste; si construyes una obra, llevas su bitácora." },
+  { perfil: "obra", como: "La interventoría mide la obra en el sitio; la coordinación fija los topes y decide los pagos frenados." },
 ];
 
 type Modo = "entrar" | "registro";
@@ -176,7 +176,9 @@ export function EntrarPortal() {
                 index={index}
                 usuarios={usuarios.filter((usuario) => {
                   const cuenta = findCuenta(usuario.cuenta);
-                  return cuenta ? perfilDe(cuenta) === frente.perfil : frente.perfil === "obra";
+                  if (cuenta) return perfilDe(cuenta) === frente.perfil;
+                  // Sin cuenta en el portal: el contratista de obra va con los proveedores; la interventoría y la coordinación, aparte.
+                  return frente.perfil === (findAccount(usuario.cuenta)?.role === "proveedor" ? "proveedor" : "obra");
                 })}
                 abierto={abierto === frente.perfil}
                 onAbrir={() => setAbierto(abierto === frente.perfil ? null : frente.perfil)}
@@ -389,7 +391,7 @@ function Frente({
               abierto ? "text-tinta" : "text-tinta/30 group-hover:text-tinta"
             }`}
           >
-            {perfil === "obra" ? "Obra y coordinación" : PERFILES_PORTAL[perfil].name}
+            {perfil === "obra" ? "Interventoría y coordinación" : PERFILES_PORTAL[perfil].name}
           </span>
           <span className="mt-2 block max-w-[34rem] text-[15px] leading-snug text-niebla">{como}</span>
         </span>
@@ -428,7 +430,8 @@ function Frente({
                     >
                       <span className="min-w-0">
                         <span className="block text-[17px] font-semibold text-tinta">{usuario.nombre}</span>
-                        <span className="mt-0.5 block text-[14px] leading-snug text-niebla">{cuenta ? nombreEntidad(cuenta, actorName) : (findAccount(usuario.cuenta)?.name ?? null)}</span>
+                        <span className="mt-0.5 block text-[14px] leading-snug text-niebla">{cuenta ? nombreEntidad(cuenta, actorName) : (findAccount(usuario.cuenta)?.name ?? null)}
+                          {usuario.cuenta === "constructora-san-juan" ? ", contratista de obra: lleva la bitácora" : ""}</span>
                       </span>
                       <span className="flex items-center gap-4">
                         <span className="num hidden text-[13px] text-niebla xl:block">{usuario.correo}</span>

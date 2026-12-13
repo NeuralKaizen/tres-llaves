@@ -8,10 +8,10 @@ import { easeSalida } from "@/lib/motion";
 import { container, lead as leadClass, sectionTitle } from "@/lib/ui";
 
 const TONOS = {
-  papel: "",
-  blanco: "bg-white",
-  piedra: "bg-piedra",
-  noche: "bg-noche text-white",
+  papel: "bg-papel shadow-[0_0_0_100vmax_var(--color-papel)]",
+  blanco: "bg-white shadow-[0_0_0_100vmax_var(--color-white)]",
+  piedra: "bg-piedra shadow-[0_0_0_100vmax_var(--color-piedra)]",
+  noche: "bg-noche text-white shadow-[0_0_0_100vmax_var(--color-noche)]",
 } as const;
 
 export type Tono = keyof typeof TONOS;
@@ -38,7 +38,7 @@ export function Franja({
     <section
       id={id}
       aria-labelledby={id ? `${id}-titulo` : undefined}
-      className={`mx-[calc(50%-50vw)] scroll-mt-32 ${ultima ? "-mb-24" : ""} ${TONOS[tono]} ${className}`}
+      className={`-mx-4 [clip-path:inset(0_-100vmax)] sm:-mx-6 lg:-mx-10 scroll-mt-32 ${ultima ? "-mb-24" : ""} ${TONOS[tono]} ${className}`}
     >
       <div className={`${container} py-16 lg:py-24`}>{children}</div>
     </section>
