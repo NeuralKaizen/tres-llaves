@@ -27,9 +27,10 @@ const COLUMNS = [
   },
 ];
 
-export function SiteFooter() {
+/** `pegado` quita el margen de arriba: para páginas que terminan en una foto a todo lo ancho. */
+export function SiteFooter({ pegado = false }: { pegado?: boolean }) {
   return (
-    <footer className="mt-24 border-t border-linea bg-white">
+    <footer className={`${pegado ? "" : "mt-24"} border-t border-linea bg-white`}>
       <div className={`${container} grid gap-12 py-16 lg:grid-cols-[1.3fr_repeat(3,1fr)]`}>
         <div className="max-w-[22rem]">
           <Logo />
