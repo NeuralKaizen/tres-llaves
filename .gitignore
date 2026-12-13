@@ -43,3 +43,6 @@ next-env.d.ts
 # keep the env template (overrides .env* above)
 !.env.example
 .clickhouse/
+
+# material del video de entrega (se arma en local)
+/brag-output/
