@@ -36,6 +36,16 @@ export type EntregaPatch = Partial<Pick<Entrega, "invoice" | "received" | "paid"
 
 export type Scoped<T> = T & { emergencia: EmergenciaId };
 
+/**
+ * Lo que el proveedor le explica a la coordinación sobre una entrega frenada. Una sola vez por entrega y sin
+ * edición: queda en la bitácora y la coordinación la lee antes de decidir.
+ */
+export interface Descargo {
+  texto: string;
+  at: string;
+  por: string;
+}
+
 export interface DemoState {
   session: Session | null;
   /** La emergencia que se está viendo en los paneles. */
@@ -56,6 +66,8 @@ export interface DemoState {
   giros: Record<string, Giro>;
   /** La bitácora sellada de giros: cada registro guarda el hash del anterior (src/lib/giros/cadena.ts). */
   ledger: GiroEvent[];
+  /** La explicación del proveedor sobre cada entrega frenada, por id de entrega. */
+  descargos: Record<string, Descargo>;
   /** La bitácora de obra: reportes del contratista, lo que confirmó la interventoría y lo que dijo la comunidad. */
   obras: ObrasDemo;
   /** Las personas que se registraron, aceptaron una invitación o cambiaron su contraseña en el portal. */
@@ -81,6 +93,7 @@ export const EMPTY: DemoState = {
   log: [],
   giros: {},
   ledger: [],
+  descargos: {},
   obras: OBRAS_VACIO,
   usuarios: [],
   invitaciones: [],
@@ -154,6 +167,19 @@ export function readDemo(): DemoState {
 }
 
 /* ---------- Acciones ---------- */
+
+/** El proveedor explica una entrega frenada. Si ya explicó, no se cambia. */
+export function explicar(emergencia: EmergenciaId, entrega: string, folio: string, texto: string, por: string) {
+  update((current) =>
+    current.descargos[entrega]
+      ? current
+      : {
+          ...current,
+          descargos: { ...current.descargos, [entrega]: { texto, at: nowIso(), por } },
+          log: [{ emergencia, at: nowIso(), who: por, what: `Explicó a la coordinación el pago frenado ${folio}: «${texto}»` }, ...current.log],
+        },
+  );
+}
 
 export function record(emergencia: EmergenciaId, who: string, what: string) {
   update((current) => ({ ...current, log: [{ emergencia, at: nowIso(), who, what }, ...current.log] }));

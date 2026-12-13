@@ -8,8 +8,9 @@ import { useId, useState, type FormEvent } from "react";
 import { KeyRow } from "@/components/base/llaves";
 import { reasonOf } from "@/components/emergencia/pago-frenado";
 import { consecuencia, resultado } from "@/lib/coordinacion";
+import { useDemo } from "@/lib/demo";
 import { decidir } from "@/lib/flujos";
-import { money } from "@/lib/llaves";
+import { dateShort, money } from "@/lib/llaves";
 import { easeSalida } from "@/lib/motion";
 import { button, card, fieldLabel } from "@/lib/ui";
 import type { Pago } from "@/lib/vista";
@@ -109,6 +110,7 @@ export function Mesa({
 /** El pago sobre la mesa: cuánto, qué es, entre quiénes y qué lo frenó. */
 function EnLaMesa({ pago }: { pago: Pago }) {
   const reason = reasonOf(pago);
+  const descargo = useDemo().descargos[pago.entrega.id];
   return (
     <div className="min-w-0">
       <p className="num text-[14px] font-medium text-white/55">{pago.entrega.folio}</p>
@@ -129,6 +131,19 @@ function EnLaMesa({ pago }: { pago: Pago }) {
           {reason.source ? <p className="mt-2 text-[14px] text-white/50">{reason.source}</p> : null}
         </div>
       ) : null}
+      <div className="mt-8 max-w-[40rem] border-l-2 border-white/25 pl-6">
+        <p className="text-[14px] font-semibold text-white/70">Lo que explica el proveedor</p>
+        {descargo ? (
+          <>
+            <p className="mt-2 text-[17px] leading-snug text-white">«{descargo.texto}»</p>
+            <p className="mt-2 text-[14px] text-white/50">
+              {descargo.por}, el {dateShort(descargo.at.slice(0, 10))}. No se puede editar.
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-[15.5px] leading-snug text-white/55">Todavía no ha dejado una explicación. Puede hacerlo una vez desde su panel; decides con o sin ella.</p>
+        )}
+      </div>
       <Link
         href={`/emergencias/${pago.emergencia}/pagos/${pago.entrega.folio}`}
         className="mt-10 inline-flex items-center gap-1.5 text-[15px] font-medium text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
