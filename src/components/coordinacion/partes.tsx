@@ -24,10 +24,10 @@ export function SeeAll({ href, children }: { href: string; children: ReactNode }
 /* ---------- Capítulos ---------- */
 
 const TONOS = {
-  papel: "bg-papel",
-  blanco: "bg-white",
-  piedra: "bg-piedra",
-  noche: "bg-noche text-white",
+  papel: "bg-papel shadow-[0_0_0_100vmax_var(--color-papel)]",
+  blanco: "bg-white shadow-[0_0_0_100vmax_var(--color-white)]",
+  piedra: "bg-piedra shadow-[0_0_0_100vmax_var(--color-piedra)]",
+  noche: "bg-noche text-white shadow-[0_0_0_100vmax_var(--color-noche)]",
 } as const;
 
 export type Tono = keyof typeof TONOS;
@@ -60,7 +60,7 @@ export function Capitulo({
 }) {
   const dark = tono === "noche";
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className={`mx-[calc(50%-50vw)] scroll-mt-32 ${TONOS[tono]} ${last ? "-mb-24" : ""}`}>
+    <section id={id} aria-labelledby={`${id}-titulo`} className={`-mx-4 [clip-path:inset(0_-100vmax)] sm:-mx-6 lg:-mx-10 scroll-mt-32 ${TONOS[tono]} ${last ? "-mb-24" : ""}`}>
       <div className={`${container} ${compact ? "py-12 lg:py-16" : "py-16 lg:py-24"} ${className}`}>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div className="max-w-[42rem]">
