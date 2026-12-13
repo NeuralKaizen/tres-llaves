@@ -56,7 +56,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     <header className={`${overlay ? "fixed" : "sticky"} pointer-events-none inset-x-0 top-0 z-40`}>
       <div className={`${container} flex h-[72px] items-end justify-center`}>
         <div
-          className={`pointer-events-auto flex h-[58px] w-full items-center justify-between gap-6 rounded-full pr-2 pl-3 ring-1 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 lg:w-auto lg:gap-10 ${
+          className={`pointer-events-auto flex h-[58px] w-full items-center justify-between gap-2 rounded-full pr-2 pl-3 sm:gap-6 ring-1 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 lg:w-auto lg:gap-10 ${
             light
               ? "bg-white/10 shadow-none ring-white/15"
               : "bg-papel/85 shadow-[0_14px_34px_-16px_rgba(15,21,19,0.35)] ring-tinta/10"
@@ -88,7 +88,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           <Menu
             align="right"
             className="lg:hidden"
-            buttonClassName={`h-11 rounded-full px-3 text-[15px] font-medium transition-colors ${light ? "text-white hover:bg-white/10" : "text-tinta hover:bg-piedra"}`}
+            buttonClassName={`h-11 rounded-full px-2 text-[15px] sm:px-3 font-medium transition-colors ${light ? "text-white hover:bg-white/10" : "text-tinta hover:bg-piedra"}`}
             label={
               <>
                 <MenuIcon className="size-5" aria-hidden />

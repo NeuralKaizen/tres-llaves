@@ -83,7 +83,7 @@ function Estados({ view, filtros, href }: { view: Vista; filtros: Filtros; href:
               label: grupo.label,
               inside:
                 grupo.amount / total >= 0.1 ? (
-                  <span className={`num px-5 font-display text-[24px] font-semibold tracking-[-0.03em] ${FRANJA[grupo.id].ink}`}>{percent(grupo.amount, total)} %</span>
+                  <span className={`num px-5 font-display text-[24px] font-semibold tracking-[-0.03em] ${FRANJA[grupo.id].ink}`}>{percent(grupo.amount, total)}&nbsp;%</span>
                 ) : undefined,
             }))}
           />

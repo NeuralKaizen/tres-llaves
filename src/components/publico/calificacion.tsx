@@ -244,7 +244,7 @@ export function CalificacionPublica({ id }: { id: EmergenciaId }) {
                 <span className="num text-right font-display text-[24px] leading-none font-semibold tracking-[-0.03em] text-tinta">
                   {calificacion.reparto[rubro]} %
                 </span>
-                <span className="num hidden text-right text-[15.5px] text-niebla md:block">{view.pcts[rubro]} %</span>
+                <span className="num hidden text-right text-[15.5px] text-niebla md:block">{view.pcts[rubro]}&nbsp;%</span>
               </li>
             );
           })}

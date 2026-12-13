@@ -29,7 +29,7 @@ export function pesosCortos(valor: number): string {
 export const numero = (valor: number) => whole.format(valor);
 
 /** "81 %". */
-export const porcentaje = (parte: number, total: number) => (total > 0 ? `${whole.format((parte / total) * 100)} %` : "0 %");
+export const porcentaje = (parte: number, total: number) => (total > 0 ? `${whole.format((parte / total) * 100)}\u00a0%` : "0\u00a0%");
 
 /** "8 de cada 10". Redondea a la décima más cercana; si es muy poco, "menos de 1 de cada 10". */
 export function deCadaDiez(parte: number, total: number): string {

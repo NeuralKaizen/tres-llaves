@@ -33,21 +33,24 @@ export function EmergenciaPicker({
   onPick,
   options = EMERGENCIAS,
   dark = false,
+  className = "",
 }: {
   current: Emergencia;
   onPick: (emergencia: Emergencia) => void;
   options?: Emergencia[];
   dark?: boolean;
+  className?: string;
 }) {
   return (
     <Menu
-      buttonClassName={`h-11 rounded-full px-3 transition-colors ${dark ? "text-white hover:bg-white/10" : "text-tinta hover:bg-piedra"}`}
+      className={`min-w-0 ${className}`}
+      buttonClassName={`h-11 max-w-full min-w-0 rounded-full px-3 transition-colors ${dark ? "text-white hover:bg-white/10" : "text-tinta hover:bg-piedra"}`}
       label={
         <>
           <StatusDot emergencia={current} light={dark} />
-          <span className="text-left leading-tight">
-            <span className="block text-[15px] font-semibold tracking-[-0.01em]">{current.name}</span>
-            <span className={`block text-[12.5px] ${dark ? "text-white/60" : "text-niebla"}`}>
+          <span className="min-w-0 text-left leading-tight">
+            <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]">{current.name}</span>
+            <span className={`block truncate text-[12.5px] ${dark ? "text-white/60" : "text-niebla"}`}>
               {statusText(current)}, {current.place}
             </span>
           </span>

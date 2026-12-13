@@ -185,9 +185,9 @@ export function phaseOf(keys: Record<KeyId, KeyStatus>): Phase {
 
 /* ---------- Formatos ---------- */
 
-/** $1.250 M, $86,4 M */
+/** $1.250 M, $86,4 M. Con espacio que no se parte: la M nunca queda sola en otro renglón. */
 export function money(millions: number): string {
-  return `$${millions.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(millions) < 100 ? 1 : 0 })} M`;
+  return `$${millions.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(millions) < 100 ? 1 : 0 })}\u00a0M`;
 }
 
 /** $14,3 mil millones, para textos corridos. */
@@ -216,9 +216,14 @@ export const dateShort = (day: string) => shortFmt.format(asDate(day));
 /** 10 ago */
 export const dateTiny = (day: string) => tinyFmt.format(asDate(day)).replace(".", "");
 
-/** Fecha y hora de algo que pasó en la demo. */
+/**
+ * Fecha y hora de algo que pasó en la demo, siempre en hora de Colombia. El servidor y el navegador escriben distinto
+ * los espacios de «p. m.» (Node pone uno angosto); se dejan normales para que las dos versiones coincidan.
+ */
 export function when(at: string): string {
-  return new Date(at).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return new Date(at)
+    .toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" })
+    .replace(/[\u00a0\u202f]/g, " ");
 }
 
 export const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);

@@ -112,7 +112,7 @@ export function CoordinacionPagos() {
               </span>
               <span className="mt-1.5 flex items-baseline gap-2">
                 <span className="num font-display text-[28px] font-semibold tracking-[-0.03em] text-tinta">{money(item.amount)}</span>
-                <span className="num text-[14px] text-niebla">{percent(item.amount, whole)} %</span>
+                <span className="num text-[14px] text-niebla">{percent(item.amount, whole)}&nbsp;%</span>
               </span>
             </button>
           ))}

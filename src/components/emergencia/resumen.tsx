@@ -18,6 +18,9 @@ import { NecesidadFila } from "./necesidad-fila";
 import { PagoFila, pagoDate } from "./pago-fila";
 import { PagoFrenado } from "./pago-frenado";
 
+/** En un celular angosto los botones del encabezado se parten en dos renglones en vez de salirse de la tarjeta. */
+const enCelular = "max-w-full max-sm:h-auto max-sm:min-h-12 max-sm:py-3 max-sm:text-left";
+
 function SeeAll({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className={button({ variant: "secondary", size: "sm" })}>
@@ -47,7 +50,7 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
     <div className="pb-8">
       {/* Portada: la foto, qué pasó y las tres cifras que importan */}
       <div className={`${container} pt-6`}>
-        <section className="relative isolate flex min-h-[min(80svh,46rem)] flex-col justify-end overflow-hidden rounded-[36px] bg-noche p-8 text-white md:p-12">
+        <section className="relative isolate flex min-h-[min(80svh,46rem)] flex-col justify-end overflow-hidden rounded-[36px] bg-noche p-6 text-white sm:p-8 md:p-12">
           <Foto id={emergencia.photo} priority veil="none" className="-z-10" imgClassName="animate-ken-burns" />
           <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
           <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-black/55 via-transparent to-transparent" />
@@ -56,7 +59,7 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
               {emergencia.kind} en {emergencia.place}, desde el {dateLong(emergencia.start)}
             </p>
           </Rise>
-          <WordReveal as="h1" when="mount" delay={0.1} text={emergencia.name} className={`${display} mt-4 max-w-[14ch]`} />
+          <WordReveal as="h1" when="mount" delay={0.1} text={emergencia.name} className={`${display} mt-4 max-w-[14ch] max-sm:text-[2.6rem]`} />
           <Rise when="mount" delay={0.35}>
             <p className="mt-6 max-w-[38rem] text-[17px] leading-relaxed text-white/80">{emergencia.summary}</p>
           </Rise>
@@ -74,17 +77,17 @@ export function ResumenEmergencia({ id }: { id: EmergenciaId }) {
           </Rise>
           <Rise when="mount" delay={0.6}>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={`${base}/mapa`} className={button({ variant: "outlineLight" })}>
+              <Link href={`${base}/mapa`} className={`${button({ variant: "outlineLight" })} ${enCelular}`}>
                 <MapPin className="size-4" aria-hidden />
                 Ver el mapa de los {emergencia.municipios.length} municipios
               </Link>
               {emergencia.id === "terremoto-2026" ? (
-                <Link href={`${base}/obra`} className={button({ variant: "outlineLight" })}>
+                <Link href={`${base}/obra`} className={`${button({ variant: "outlineLight" })} ${enCelular}`}>
                   Ver la obra, día por día
                 </Link>
               ) : null}
               {emergencia.id === "terremoto-2026" ? (
-                <Link href={`${base}/prueba`} className={button({ variant: "outlineLight" })}>
+                <Link href={`${base}/prueba`} className={`${button({ variant: "outlineLight" })} ${enCelular}`}>
                   ¿Y si Tres Llaves hubiera existido?
                 </Link>
               ) : null}

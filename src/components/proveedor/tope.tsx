@@ -36,7 +36,7 @@ export function TopeBarra({ cap, room, resumen, track = "bg-piedra" }: { cap: nu
             </dt>
             <dd className="mt-1.5">
               <span className="num font-display text-[28px] font-semibold tracking-[-0.03em] text-tinta">{money(part.value)}</span>
-              <span className="ml-2 text-[14px] text-niebla">{percent(part.value, cap)} %</span>
+              <span className="ml-2 text-[14px] text-niebla">{percent(part.value, cap)}&nbsp;%</span>
             </dd>
           </div>
         ))}

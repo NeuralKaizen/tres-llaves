@@ -108,6 +108,7 @@ export function Barra({
   gap = "border-papel",
   grow = false,
   label,
+  rotulo = "corto",
 }: {
   segments: Segmento[];
   total: number;
@@ -118,6 +119,8 @@ export function Barra({
   gap?: string;
   grow?: boolean;
   label?: string;
+  /** Qué tan largo es el rótulo de adentro de los tramos: uno corto (un porcentaje) cabe en un tramo más angosto. */
+  rotulo?: "corto" | "largo";
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const seen = useInView(ref, { once: true, margin: "0px 0px -12% 0px" });
@@ -134,10 +137,11 @@ export function Barra({
         segment.value > 0 ? (
           <span
             key={segment.id}
-            className={`flex h-full min-w-0 items-center overflow-hidden transition-[width] duration-[1100ms] ease-[var(--ease-salida)] ${segment.className} ${index > 0 ? `border-l-2 ${gap}` : ""}`}
+            className={`@container flex h-full min-w-0 items-center overflow-hidden transition-[width] duration-[1100ms] ease-[var(--ease-salida)] ${segment.className} ${index > 0 ? `border-l-2 ${gap}` : ""}`}
             style={{ width: shown ? `${Math.min((segment.value / whole) * 100, 100)}%` : "0%", transitionDelay: grow ? `${120 + index * 140}ms` : "0ms" }}
           >
-            {segment.inside}
+            {/* El rótulo de adentro solo se muestra si el tramo es ancho: en uno angosto (un celular) se partiría o se cortaría */}
+            {segment.inside ? <span className={`hidden min-w-0 ${rotulo === "largo" ? "@[9.5rem]:flex" : "@[6rem]:flex"}`}>{segment.inside}</span> : null}
           </span>
         ) : null,
       )}

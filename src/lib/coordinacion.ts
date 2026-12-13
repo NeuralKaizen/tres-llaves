@@ -228,7 +228,8 @@ export function dayKey(at: string): string {
 }
 
 /** 3:20 p. m. */
-export const hora = (at: string) => new Date(at).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+export const hora = (at: string) =>
+  new Date(at).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).replace(/[\u00a0\u202f]/g, " ");
 
 /** Para buscar sin tildes ni mayúsculas. */
 export const plain = (text: string) =>
