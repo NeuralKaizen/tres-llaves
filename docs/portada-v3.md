@@ -35,36 +35,68 @@ Cada sección se construye y se muestra al usuario antes de pasar a la siguiente
    - Las cifras del reto (84 % directos, +$1 billón fuera de registros, sin identificador común) van más adelante,
      en otra sección.
    - El recibo avanza con el recorrido y gira sus llaves.
-3. **Mapa 3D del terremoto en el Chocó.**
-   - MapLibre con relieve y foto satelital reales, no Three.js.
-   - Cada municipio lleva una columna con lo que le falta. La cámara vuela de un municipio a otro con el scroll.
-   - Al hacer clic en un municipio se abre su resumen: qué pidió, qué se pagó, qué está frenado y el enlace.
-4. **Sigue la plata (trazabilidad).** Agregada el 12 de diciembre de 2026, a pedido del usuario. La primera versión
-   (columnas y una tabla de folios) se descartó: era quieta y no se parecía al resto de la portada.
-   - Hoja fija verde oscura que sube sobre el mapa. Toda la caja del terremoto en cuadros de unos $10 M, cada uno
-     atado a un pago real o al saldo de quien ejecuta la plata. Se pintan en un `<canvas>`.
-   - Al bajar, los cuadros viajan y se reordenan en cinco paradas: quién puso la plata (un bloque, con el tono de
-     cada actor), quién la compra (lleno lo asignado, vacío el saldo), en qué rubro, en qué municipio y cómo va
-     (girado, por girar, frenado; lo frenado late). El panel de la izquierda dice qué se ve, con sus cifras, y los
-     botones de abajo saltan a una parada.
-   - Pasar sobre un cuadro ilumina los demás cuadros de su pago y muestra la ficha: folio, qué es, proveedor, monto,
-     su rastro (asignado, facturado, recibido, girado, con fechas) y por qué se frenó. Tocarlo abre el pago.
-   - En celular o con movimiento reducido la hoja no se fija: las paradas se eligen con los botones.
-   - Diseño (segunda vuelta, pedida por el usuario): fondo verde hondo con luz suave, un tinte del verde de la marca
-     por actor, la caja con cada actor nombrado a la altura de su franja, columnas con su cifra encima y su nombre y
-     porcentaje de la caja debajo, líneas de referencia punteadas con su cifra al margen, índice numerado 01–05 con
-     una línea que se llena con el scroll, y la clave «cada cuadro, unos $10 M» en el panel.
-   - El tono de un cuadro es el del actor que ejecuta esa plata; cada actor compra con lo suyo (más lo que otros le
-     confiaron), así que no se reparte nada entre aportantes.
-5. **Cierre (¿Quién eres?).** `src/components/inicio/cierre.tsx`.
-   - En escritorio la hoja se queda fija: una foto de una entrega de agua se abre desde una ventana redondeada hasta
-     llenar la pantalla, con "¿Quién eres?" encima. Cuando la foto ya pasa detrás del menú, el menú se vuelve claro.
-   - Luego entran, una por una, cuatro puertas en columnas al pie de la foto: sigo la plata (la emergencia, sin
+3. **Maqueta de papel: dónde falta ayuda.**
+   - La versión con MapLibre se veía de baja calidad, y la oscura en Three.js repetía el mismo mapa con un panel al
+     lado: se sentía como un cuadro negro por el que se pasa. Esta es una maqueta de papel cortado sobre la mesa
+     (components/inicio/maqueta.tsx).
+   - Cada hoja es una franja de altura del relieve real, más juntas abajo para que el Llano y la Amazonía también
+     tengan forma. Los ríos y los límites de los departamentos van dibujados en las hojas. Hay luz y sombras reales.
+   - La hoja clara sube sobre el recorrido, que la espera fijo, y se queda fija mientras dura el guion
+     (components/inicio/guion.ts):
+     1. el país plano visto desde arriba, con el título;
+     2. las hojas suben una por una y la cámara se inclina;
+     3. caen los alfileres, uno por emergencia: rojo si le falta algo, blanco si ya cerró, con su etiqueta;
+     4. la cámara visita cada emergencia. La pieza de esa zona se levanta de la maqueta con hojas más finas y un
+        alfiler por municipio, el resto del país se apaga hacia el color de la mesa, y a su derecha se abre la ficha:
+        cuánto falta y una barra por municipio, con enlace al territorio y al mapa de la emergencia;
+     5. al final vuelve el país con sus alfileres.
+   - Abajo, una fila de botones (Colombia y las tres emergencias) lleva el scroll a cada parada. Tocar un alfiler
+     también.
+   - **Índice de las emergencias** (decidido el 12 dic): al llegar, el lado del texto se sentía como espacio muerto
+     junto a la maqueta. Debajo del título va el índice de las tres emergencias.
+     - Por qué este y no otro: se pensaron también una leyenda de papel (explica las hojas, pero no dice nada de las
+       emergencias) y una frase grande con las cifras (no se puede tocar). El índice responde el título, se amarra
+       a los alfileres y sirve para navegar.
+     - Cada fila tiene un punto del color de su alfiler (rojo si le falta algo, blanco si ya cerró), el nombre, el
+       lugar con sus municipios y, si está activa, "Falta el X %" con una barra simple de lo cubierto. Si está
+       cerrada, dice "Cerrada" y no lleva barra.
+     - El índice llega con la hoja, ya puesto: al aparecer solo cuando caían los alfileres, la llegada se seguía
+       sintiendo vacía. Mientras su alfiler no ha caído, el punto de cada fila es un aro y su barra está vacía; al
+       caer, el punto se rellena con su color y la barra crece hasta lo cubierto.
+     - Al pasar el mouse, su alfiler crece y su etiqueta se marca; un clic lleva a su parada.
+     - El índice se va con el título al salir hacia la primera emergencia y vuelve con él al final.
+     - La fila de botones de abajo solo se ve durante las paradas, para no tener dos menús a la vez.
+     - En celular no va: ahí las fichas ya van en lista.
+     - No se agregan cifras nuevas: son los mismos datos de las fichas.
+   - En celular o con movimiento reducido no hay hoja fija: la maqueta queda armada y las fichas van en lista.
+   - Los datos los arma `pnpm maqueta` (scripts/maqueta.ts) en public/maqueta, para no depender de servicios de
+     afuera en la demo:
+     - contorno de geoBoundaries (CC0);
+     - departamentos del IGAC (CC BY 4.0);
+     - relieve de Terrain Tiles de Mapzen en AWS;
+     - ríos de Natural Earth (dominio público).
+   - Los créditos van visibles abajo a la izquierda.
+4. **Cierre (¿Quién eres?).** `src/components/inicio/cierre.tsx`.
+   - Con el movimiento del cierre de GeoAid (pedido el 12 dic): en escritorio la maqueta se va con el scroll normal y
+     detrás llega, sobre el mismo color de mesa, la foto de una entrega de agua en una tarjeta al 60 %. No sube otra
+     hoja encima: ese efecto ya lo tienen las secciones de arriba, y hacerlo sobre el mapa se veía forzado. Al llegar
+     arriba la tarjeta se queda fija y crece hasta llenar la pantalla; solo se anima su escala (animar el recorte o el radio hacía saltar el
+     scroll). "¿Quién eres?" entra palabra por palabra la primera vez que se ve, y el texto llega detrás. Cuando la
+     foto ya pasa detrás del menú, el menú se vuelve claro.
+   - Con la foto abierta entran, una tras otra, cuatro puertas en columnas al pie, cada una con sus líneas detrás, y
+     el velo de abajo llega con ellas. Si se devuelve el scroll, se van rápido. Si alguien llega con el teclado a una
+     puerta antes de tiempo, el scroll lo lleva a donde ya se ve. Las puertas: sigo la plata (la emergencia, sin
      cuenta), recibí una entrega (confirmar con el código), vendo (inscribir la empresa) y compro o coordino (entrar al
      panel). Pasar sobre una puerta sube una hoja papel en su columna y cambia la foto de fondo por la de ese trabajo;
      el crédito de la foto cambia con ella.
    - En celular o con movimiento reducido, la foto con el título y debajo una tarjeta por puerta, cada una con su foto.
    - El pie de página va pegado a la foto (`SiteFooter pegado`).
+
+## Fuera de la portada por ahora
+
+- **Sigue la plata (trazabilidad)**, `src/components/inicio/sigue-la-plata.tsx`. La hizo Camila el 12 de diciembre y
+  el usuario la sacó de la portada ese mismo día: sus cinco paradas (quién la puso, quién la compra, en qué, dónde
+  llega y cómo va) van a una sección propia de trazabilidad. El componente queda en el repo, sin usar.
 
 ## Reglas
 

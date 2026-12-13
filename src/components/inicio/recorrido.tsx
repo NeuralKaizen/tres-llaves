@@ -221,11 +221,18 @@ export function Recorrido() {
 
   return (
     <div
-      ref={section}
       id="como-funciona"
       className="relative"
-      style={pinned && layout.last > 0 ? { height: `calc(100svh + ${Math.round(total * 1.1)}px)` } : undefined}
+      // Fijo, se queda quieto una pantalla más al final: es lo que tarda en subir encima la hoja de la maqueta
+      style={pinned && layout.last > 0 ? { height: `calc(200svh + ${Math.round(total * 1.1)}px)` } : undefined}
     >
+      {/* El tramo del recorrido, sin esa pantalla de más: con él se mide el scroll */}
+      <div
+        ref={section}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0"
+        style={{ height: pinned && layout.last > 0 ? `calc(100svh + ${Math.round(total * 1.1)}px)` : "100%" }}
+      />
       {pinned ? null : (
         <div className="bg-noche" data-fondo="oscuro">
           <Origen reveal={lleno} />

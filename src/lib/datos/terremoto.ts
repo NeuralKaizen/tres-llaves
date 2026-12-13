@@ -4,17 +4,16 @@
 import type { Check } from "@/lib/llaves";
 
 import { buildAsignaciones, cufeOf, cupoOk, datosOk, espera, type EntregaBase } from "./comun";
-import type { Emergencia, Invoice, Municipio } from "./tipos";
+import type { Emergencia, Invoice } from "./tipos";
 
 const START = "2026-08-10";
 
-// Las coordenadas son el centro de cada municipio en el censo del DANE (2018)
-const MUNICIPIOS: Municipio[] = [
-  { id: "tado", name: "Tadó", department: "Chocó", families: 3000, coords: [-76.3311, 5.2661] },
-  { id: "istmina", name: "Istmina", department: "Chocó", families: 2200, coords: [-76.8692, 4.7398] },
-  { id: "palmar", name: "San José del Palmar", department: "Chocó", families: 4100, coords: [-76.28, 4.9587] },
-  { id: "novita", name: "Nóvita", department: "Chocó", families: 1300, coords: [-76.6182, 4.8534] },
-  { id: "condoto", name: "Condoto", department: "Chocó", families: 1250, coords: [-76.5275, 5.0737] },
+const MUNICIPIOS = [
+  { id: "tado", name: "Tadó", department: "Chocó", families: 3000 },
+  { id: "istmina", name: "Istmina", department: "Chocó", families: 2200 },
+  { id: "palmar", name: "San José del Palmar", department: "Chocó", families: 4100 },
+  { id: "novita", name: "Nóvita", department: "Chocó", families: 1300 },
+  { id: "condoto", name: "Condoto", department: "Chocó", families: 1250 },
 ];
 
 const nameOf = (id: string) => MUNICIPIOS.find((municipio) => municipio.id === id)?.name ?? id;

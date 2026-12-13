@@ -29,12 +29,14 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   useEffect(() => {
     if (!overlay) return;
     // Sobre la portada sigue transparente hasta que la hoja que sube sobre el carrusel llega a la barra, y también
-    // mientras pasa sobre un fondo oscuro (lo que esté marcado con data-fondo="oscuro")
+    // mientras pasa sobre un fondo oscuro (lo marcado con data-fondo="oscuro"; data-fondo="claro" lo tapa)
     const onScroll = () => {
-      const sobreOscuro = Array.from(document.querySelectorAll<HTMLElement>('[data-fondo="oscuro"]')).some((node) => {
+      // Las hojas de la portada suben unas sobre otras: manda la última en el documento que pasa por debajo de la barra
+      const capas = Array.from(document.querySelectorAll<HTMLElement>("[data-fondo]")).filter((node) => {
         const box = node.getBoundingClientRect();
         return box.top <= 36 && box.bottom >= 36;
       });
+      const sobreOscuro = capas.at(-1)?.dataset.fondo === "oscuro";
       setScrolled(window.scrollY > window.innerHeight - 80 && !sobreOscuro);
     };
     onScroll();
