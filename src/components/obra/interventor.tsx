@@ -11,7 +11,7 @@ import { Cifra } from "@/components/base/cifra";
 import { Empty, PageIntro } from "@/components/base/seccion";
 import { Capitulo } from "@/components/compras/partes";
 import { usePanel } from "@/components/shell/panel-shell";
-import { money, pesos, when } from "@/lib/llaves";
+import { dateShort, money, pesos, when } from "@/lib/llaves";
 import type { HitoVista, ObraVista, ReporteVista } from "@/lib/obras/calculo";
 import { obrasDe } from "@/lib/obras/datos";
 import { aprobarActa, revisar, useObra } from "@/lib/obras/flujo";
@@ -19,6 +19,7 @@ import { button, field, rows } from "@/lib/ui";
 
 import { Expediente } from "./expediente";
 import { DiaADia, Folio, folioNumero } from "./folio";
+import { InformeSemanal } from "./informe";
 import { Alertas, Avance, CodigosJunta, Hitos, Ruta } from "./partes";
 import { Anotar, Cronograma, CurvaAvance, Indicadores, Notas } from "./seguimiento";
 
@@ -132,9 +133,15 @@ function Recorrido({ vista }: { vista: ObraVista }) {
   const cuenta = (...estados: HitoVista["estado"][]) => vista.hitos.filter((hito) => estados.includes(hito.estado)).length;
   const porCerrar = vista.notas.filter((nota) => nota.de === "interventoria" && nota.estado === "respondida").length;
   const sinRespuesta = vista.notas.filter((nota) => nota.de === "interventoria" && !nota.respuesta).length;
+  const paraMi = vista.notas.filter((nota) => nota.para === "interventoria" && !nota.respuesta).length;
   const pasos = [
     { n: vista.pendientes.length, titulo: "Folios por medir", detalle: vista.indicadores.esperaMax > 0 ? `El más viejo espera hace ${vista.indicadores.esperaMax} días` : "Estás al día", href: "#pendientes" },
-    { n: porCerrar + sinRespuesta, titulo: "Anotaciones abiertas", detalle: `${porCerrar} por cerrar, ${sinRespuesta} sin respuesta`, href: "#anotaciones" },
+    {
+      n: porCerrar + sinRespuesta + paraMi,
+      titulo: "Anotaciones abiertas",
+      detalle: paraMi ? `${paraMi === 1 ? "Un requerimiento de la entidad espera" : `${paraMi} requerimientos de la entidad esperan`} tu respuesta` : `${porCerrar} por cerrar, ${sinRespuesta} sin respuesta`,
+      href: "#anotaciones",
+    },
     { n: cuenta("por-junta"), titulo: "Hitos esperan a la junta", detalle: "Completos y medidos", href: "/interventoria/actas" },
     { n: cuenta("por-acta"), titulo: "Actas por aprobar", detalle: "Con junta confirmada", href: "/interventoria/actas" },
     { n: cuenta("por-factura", "frenado"), titulo: "Esperan factura", detalle: "Con acta aprobada", href: "/interventoria/actas" },
@@ -157,7 +164,7 @@ function Recorrido({ vista }: { vista: ObraVista }) {
   );
 }
 
-export type SeccionInterventor = "confirmar" | "actas" | "obra" | "expediente";
+export type SeccionInterventor = "confirmar" | "actas" | "informe" | "obra" | "expediente";
 
 /** La obra de esta emergencia, para la interventoría. Cada sección es una pestaña del menú. */
 export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionInterventor }) {
@@ -192,6 +199,21 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
         <PageIntro title="El expediente del contrato" lead={`${obra.title}. Todo lo que se firmó antes de empezar y lo que la obra va dejando. Lo ven igual el contratista, la interventoría y quien contrata.`} />
         <div className="border-t border-linea py-14 lg:py-16">
           <Expediente vista={vista} />
+        </div>
+      </>
+    );
+  }
+
+  if (seccion === "informe") {
+    return (
+      <>
+        <PageIntro
+          title="Informe semanal"
+          lead="Se arma solo con lo que quedó en la bitácora esta semana: folios, mediciones, anotaciones y plata. Tú escribes el concepto y lo firmas; lo recibe la supervisión de la entidad."
+          aside={cifras}
+        />
+        <div className="border-t border-linea py-14 lg:py-16">
+          <InformeSemanal vista={vista} who={obra.residenteInterventoria} />
         </div>
       </>
     );
@@ -298,13 +320,28 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
     );
   }
 
-  const lead = pendientes.length
-    ? `${pendientes.length === 1 ? "Un folio espera" : `${pendientes.length} folios esperan`} tu medición en la obra «${obra.title}». Lo que midas cuenta como avance; lo que no, no.`
-    : `No hay folios por medir en la obra «${obra.title}».`;
+  // Lo que la supervisión de la entidad le requirió a la interventoría y sigue sin respuesta.
+  const requeridas = vista.notas.filter((nota) => nota.para === "interventoria" && !nota.respuesta);
+  const lead = `${
+    pendientes.length
+      ? `${pendientes.length === 1 ? "Un folio espera" : `${pendientes.length} folios esperan`} tu medición en la obra «${obra.title}». Lo que midas cuenta como avance; lo que no, no.`
+      : `No hay folios por medir en la obra «${obra.title}».`
+  }${requeridas.length ? ` La supervisión de la entidad te ${requeridas.length === 1 ? "dejó un requerimiento" : `dejó ${requeridas.length} requerimientos`}.` : ""}`;
 
   return (
     <>
       <PageIntro title="Tu visita de hoy" lead={lead} aside={cifras} />
+
+      {requeridas.map((nota) => (
+        <div key={nota.id} className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[20px] bg-maiz-50 px-6 py-5" role="status">
+          <p className="max-w-[46rem] text-[16px] leading-snug text-tinta">
+            <span className="font-semibold">La supervisión de la entidad te requiere{nota.estado === "vencida" ? ", y ya venció" : ""}:</span> «{nota.texto}» {nota.por}. Tienes hasta el {dateShort(nota.plazo)}.
+          </p>
+          <Link href="#anotaciones" className={button({ size: "sm" })}>
+            Responder
+          </Link>
+        </div>
+      ))}
 
       <Recorrido vista={vista} />
 

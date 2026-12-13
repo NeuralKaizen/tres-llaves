@@ -103,6 +103,7 @@ export function menuDe(account: Account, nit: string | undefined, view: Vista): 
   return [
     { href: "/interventoria", label: "Mi visita", exact: true },
     { href: "/interventoria/actas", label: "Actas" },
+    { href: "/interventoria/informe", label: "Informe semanal" },
     { href: "/interventoria/obra", label: "La obra" },
     { href: "/interventoria/expediente", label: "Expediente" },
   ];

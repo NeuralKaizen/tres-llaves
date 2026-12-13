@@ -259,6 +259,25 @@ export interface Obra {
 }
 
 /** Lo que se hace en la demo sobre las obras de ejemplo. */
+/** El informe semanal que la interventoría firma y entrega a la supervisión. Las cifras salen de la bitácora. */
+export interface InformeInterventoria {
+  id: string;
+  obra: string;
+  /** La semana de obra, contando desde el acta de inicio. */
+  numero: number;
+  desde: string;
+  hasta: string;
+  /** Lo único que escribe la interventoría. */
+  concepto: string;
+  por: string;
+  /** El día en que se firmó, AAAA-MM-DD. */
+  fecha: string;
+  /** La obra al firmar, de 0 a 100. */
+  comprobado: number;
+  programado: number;
+  girado: number;
+}
+
 export interface ObrasDemo {
   reportes: Reporte[];
   revisiones: Record<string, Revision>;
@@ -271,6 +290,8 @@ export interface ObrasDemo {
   notas?: Nota[];
   respuestas?: Record<string, NotaRespuesta>;
   cierres?: Record<string, NotaCierre>;
+  /** Los informes semanales que firmó la interventoría en la demo. */
+  informes?: InformeInterventoria[];
 }
 
-export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [], juntas: {}, notas: [], respuestas: {}, cierres: {} };
+export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [], juntas: {}, notas: [], respuestas: {}, cierres: {}, informes: [] };

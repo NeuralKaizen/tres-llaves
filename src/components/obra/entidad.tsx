@@ -17,6 +17,7 @@ import { button } from "@/lib/ui";
 import { Expediente } from "./expediente";
 import { DiaADia, Folio } from "./folio";
 import { Alertas, Avance, CodigosJunta, Hitos, Ruta } from "./partes";
+import { InformeRecibido } from "./informe";
 import { Anotar, Cronograma, CurvaAvance, Indicadores, Notas } from "./seguimiento";
 
 /** La obra que contrató esta entidad en la emergencia que está viendo: en qué va, o su expediente. */
@@ -142,6 +143,15 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "bitacora
 
       <Capitulo id="cronograma" title="El cronograma" lead="Cada hito con el tramo pactado y el tramo en que se hizo de verdad.">
         <Cronograma vista={vista} />
+      </Capitulo>
+
+      <Capitulo
+        tone="piedra"
+        id="informe"
+        title="El informe de la interventoría"
+        lead="Cada semana la interventoría firma un informe con lo medido, lo que falta y su concepto. Las cifras salen de la bitácora, no las escribe nadie."
+      >
+        <InformeRecibido vista={vista} />
       </Capitulo>
 
       <Capitulo
