@@ -12,7 +12,7 @@ import { dateShort, money, pesos } from "@/lib/llaves";
 
 import { igualAlActa, vistaObra, type HitoVista, type ObraVista } from "./calculo";
 import { OBRAS } from "./datos";
-import type { Acta, FacturaObra, Junta, Nota, Obra, ObrasDemo, Reporte, Revision } from "./tipos";
+import type { Acta, FacturaObra, InformeInterventoria, Junta, Nota, Obra, ObrasDemo, Reporte, Revision } from "./tipos";
 
 /** La obra con todo calculado, al día con lo que se hizo en la demo. */
 export function useObra(id: string | undefined): ObraVista | undefined {
@@ -220,4 +220,24 @@ export async function reducirFoto(file: File, lado = 900): Promise<string> {
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return canvas.toDataURL("image/jpeg", 0.7);
+}
+
+/** La interventoría firma el informe de la semana y lo entrega a la supervisión. Uno por semana y sin edición. */
+export function entregarInforme(obra: Obra, informe: Omit<InformeInterventoria, "id" | "obra" | "fecha">) {
+  update((current) => {
+    const informes = current.obras.informes ?? [];
+    if (informes.some((item) => item.obra === obra.id && item.numero === informe.numero)) return current;
+    return {
+      ...current,
+      obras: { ...current.obras, informes: [...informes, { ...informe, id: `${obra.id}-informe-${informe.numero}`, obra: obra.id, fecha: HOY }] },
+      log: [
+        log(
+          obra,
+          informe.por,
+          `Firmó y entregó a la supervisión el informe semanal de interventoría n.º ${informe.numero} de la obra ${obra.folio} (del ${dateShort(informe.desde)} al ${dateShort(informe.hasta)}): ${Math.round(informe.comprobado)} % medido frente a ${Math.round(informe.programado)} % del programa`,
+        ),
+        ...current.log,
+      ],
+    };
+  });
 }
