@@ -1,13 +1,12 @@
 "use client";
 
-// La pantalla del contratista: el reporte de hoy, la factura de cada hito con acta aprobada, y cómo va su obra y
-// su plata. No escribe porcentajes ni discute precios: dice cuánto ejecutó, y factura lo que dice el acta.
+// Las pantallas del contratista, una por cosa que hace: reportar el día, facturar cada hito con su acta aprobada
+// y consultar el expediente. No escribe porcentajes ni discute precios: dice cuánto ejecutó y factura lo del acta.
 
 import { Camera, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Cifra } from "@/components/base/cifra";
 import { Empty, PageIntro } from "@/components/base/seccion";
 import { Capitulo } from "@/components/compras/partes";
 import { usePanel } from "@/components/shell/panel-shell";
@@ -20,7 +19,7 @@ import type { Obra } from "@/lib/obras/tipos";
 import { button, field, fieldLabel, pill, rows } from "@/lib/ui";
 
 import { Expediente } from "./expediente";
-import { Alertas, Avance, Dias, Hitos, ReporteFila, Ruta } from "./partes";
+import { Alertas, Dias, Hitos, ReporteFila, Ruta } from "./partes";
 
 function Formulario({ vista, who }: { vista: ObraVista; who: string }) {
   const { obra, hoy } = vista;
@@ -254,8 +253,16 @@ function Facturar({ obra, hito, who, onPago }: { obra: Obra; hito: HitoVista; wh
   );
 }
 
-/** La bitácora de la obra, para quien la construye. */
-export function ObraContratista() {
+export type SeccionContratista = "reportar" | "facturas" | "expediente";
+
+const INTRO: Record<SeccionContratista, { title: string; lead: string }> = {
+  reportar: { title: "El reporte de cada día", lead: "Dices qué se hizo, en qué parte de la obra y cuánto quedó terminado. La interventoría lo confirma en el sitio." },
+  facturas: { title: "Actas y facturas", lead: "Una factura por hito, con su acta parcial aprobada por la interventoría. El precio es el del contrato: no se vuelve a discutir." },
+  expediente: { title: "El expediente del contrato", lead: "Todo lo que se firmó antes de empezar y lo que la obra va dejando. Lo ven igual el contratista, la interventoría y quien contrata." },
+};
+
+/** La obra, para quien la construye. Cada sección es una pestaña del menú. */
+export function ObraContratista({ seccion = "reportar" }: { seccion?: SeccionContratista }) {
   const { account, nit, emergencia } = usePanel();
   const vista = useObra(obraDelContratista(nit)?.id);
   const [pago, setPago] = useState<string | null>(null);
@@ -274,20 +281,63 @@ export function ObraContratista() {
   const { obra } = vista;
   const hoyReporte = vista.reportes.find((item) => item.fecha === vista.hoy);
   const porCobrar = vista.hitos.filter((hito) => hito.estado === "por-acta" || hito.estado === "por-factura" || hito.estado === "frenado");
+  const porFacturar = porCobrar.filter((hito) => hito.estado !== "por-acta");
+  const intro = <PageIntro title={INTRO[seccion].title} lead={`${obra.title}. ${INTRO[seccion].lead}`} />;
+
+  if (seccion === "expediente") {
+    return (
+      <>
+        {intro}
+        <div className="border-t border-linea py-14 lg:py-16">
+          <Expediente vista={vista} />
+        </div>
+      </>
+    );
+  }
+
+  if (seccion === "facturas") {
+    return (
+      <>
+        {intro}
+        {pago ? (
+          <p className="mb-10 rounded-[20px] bg-bosque-50 px-6 py-5 text-[16px] leading-snug text-bosque-800" role="status">
+            {pago}
+          </p>
+        ) : null}
+        <Capitulo
+          tone="white"
+          id="facturas"
+          title={porFacturar.length ? "Tus facturas por presentar" : "No tienes facturas por presentar"}
+          lead={porCobrar.length ? "La factura se presenta con el acta, no antes. Si cobra otra cosa que el acta, se frena." : "Cuando la interventoría apruebe el acta parcial de un hito, aquí presentas su factura."}
+        >
+          {porCobrar.length ? (
+            <ul className={rows}>
+              {porCobrar.map((hito) => (
+                <Facturar key={`${hito.id}-${hito.acta?.id ?? "sin-acta"}`} obra={obra} hito={hito} who={account.name} onPago={setPago} />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[16px] text-niebla">
+              Para que un hito llegue aquí tiene que estar completo y confirmado en el sitio.{" "}
+              <Link href="/proveedor/obra" className="font-medium text-tinta underline decoration-humo underline-offset-4 hover:decoration-tinta">
+                Reportar el día de hoy
+              </Link>
+            </p>
+          )}
+        </Capitulo>
+        <Capitulo id="hitos" title="Cuándo sale cada pago" lead={vista.siguiente ? `El siguiente es «${vista.siguiente.name}»: ${money(vista.siguiente.valor)} cuando tenga acta aprobada y factura igual al acta.` : "Todos los hitos están pagados."}>
+          <Hitos vista={vista} />
+        </Capitulo>
+        <Capitulo tone="white" id="ruta" title="Cómo se paga tu obra" lead="El camino completo, en el orden en que pasa. Lo tuyo es reportar y facturar con el acta.">
+          <Ruta vista={vista} yo="contratista" />
+        </Capitulo>
+      </>
+    );
+  }
 
   return (
     <>
-      <PageIntro
-        title="La bitácora de tu obra"
-        lead={`${obra.title}. Reportas cada día lo que se hizo, la interventoría lo confirma y aprueba el acta de cada hito, y con el acta presentas la factura.`}
-        aside={
-          <div className="grid grid-cols-2 gap-8 lg:w-[26rem]">
-            <Cifra size="md" tone="ok" label="Te han girado" value={vista.giradoValor} note={`de ${money(obra.valor)}`} />
-            <Cifra size="md" label="Obra comprobada" value={vista.comprobado} format={(value) => `${Math.round(value)} %`} note={`Día ${vista.plazo.dia} de ${obra.plazo}`} />
-          </div>
-        }
-      />
-
+      {intro}
       <Capitulo
         tone="white"
         id="hoy"
@@ -301,6 +351,13 @@ export function ObraContratista() {
                 : "Queda esperando a que la interventoría lo confirme en su próxima visita. Mientras tanto no cuenta como avance."
             : `${dateLong(vista.hoy)}.${vista.racha > 0 ? ` Llevas ${vista.racha} días seguidos sin reportar: esos días ya no se pueden llenar y se ven en la página pública.` : ""}`
         }
+        action={
+          porFacturar.length ? (
+            <Link href="/proveedor/obra/facturas" className={button({ size: "sm" })}>
+              {porFacturar.length === 1 ? "Tienes una factura por presentar" : `Tienes ${porFacturar.length} facturas por presentar`}
+            </Link>
+          ) : undefined
+        }
       >
         {hoyReporte ? (
           <ul className={rows}>
@@ -311,22 +368,6 @@ export function ObraContratista() {
         )}
       </Capitulo>
 
-      {pago ? (
-        <p className="my-10 rounded-[20px] bg-bosque-50 px-6 py-5 text-[16px] leading-snug text-bosque-800" role="status">
-          {pago}
-        </p>
-      ) : null}
-
-      {porCobrar.length > 0 ? (
-        <Capitulo id="facturas" title="Tus facturas" lead="Una factura por hito, con su acta parcial aprobada. El precio es el del contrato: no se vuelve a discutir.">
-          <ul className={rows}>
-            {porCobrar.map((hito) => (
-              <Facturar key={`${hito.id}-${hito.acta?.id ?? "sin-acta"}`} obra={obra} hito={hito} who={account.name} onPago={setPago} />
-            ))}
-          </ul>
-        </Capitulo>
-      ) : null}
-
       {vista.alertas.length > 0 ? (
         <Capitulo id="alertas" title="Lo que se ve desde afuera" lead="Estas alertas también están en la página pública de la obra.">
           <Alertas vista={vista} />
@@ -334,32 +375,16 @@ export function ObraContratista() {
       ) : null}
 
       <Capitulo
-        tone="piedra"
-        id="avance"
-        title="Tu obra, tu plata y tu plazo"
-        lead="El avance no lo escribe nadie: sale de las cantidades que la interventoría confirmó."
+        tone={vista.alertas.length > 0 ? "white" : "papel"}
+        id="dias"
+        title="Día por día"
+        lead={`${vista.sinReporte} días hábiles sin reporte desde que empezó la obra.`}
         action={
           <Link href={`/emergencias/${obra.emergencia}/obra`} className={button({ variant: "secondary", size: "sm" })}>
             Ver la página pública de la obra
           </Link>
         }
       >
-        <Avance vista={vista} />
-      </Capitulo>
-
-      <Capitulo tone="white" id="hitos" title="Cuándo sale cada pago" lead={vista.siguiente ? `El siguiente es «${vista.siguiente.name}»: ${money(vista.siguiente.valor)} cuando tenga acta aprobada y factura igual al acta.` : "Todos los hitos están pagados."}>
-        <Hitos vista={vista} />
-      </Capitulo>
-
-      <Capitulo id="ruta" title="Cómo se paga tu obra" lead="El camino completo, en el orden en que pasa. Lo tuyo es reportar y facturar con el acta.">
-        <Ruta vista={vista} yo="contratista" />
-      </Capitulo>
-
-      <Capitulo tone="white" id="expediente" title="El expediente del contrato" lead="Todo lo que se firmó antes de empezar y lo que la obra va dejando. Lo ven igual el contratista, la interventoría y quien contrata.">
-        <Expediente vista={vista} />
-      </Capitulo>
-
-      <Capitulo id="dias" title="Día por día" lead={`${vista.sinReporte} días hábiles sin reporte desde que empezó la obra.`}>
         <Dias vista={vista} />
         <ul className={`${rows} mt-10`}>
           {vista.reportes.slice(0, 6).map((reporte) => (

@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { KeyMark } from "@/components/base/llaves";
-import { Tabs, type TabItem } from "@/components/base/tabs";
+import { SubTabs, Tabs } from "@/components/base/tabs";
 import { ACCOUNTS, ROLES, type Account, type Role } from "@/lib/cuentas";
 import { EMERGENCIAS, type Emergencia, type EmergenciaId } from "@/lib/datos";
 import { setEmergencia } from "@/lib/demo";
+import { menuDe, pestanaDe } from "@/lib/menus";
 import { useSession, useVista } from "@/lib/flujos";
 import { button, container, lead, pageTitle } from "@/lib/ui";
 import type { Vista } from "@/lib/vista";
 
 import { Cuenta } from "./cuenta";
 import { EmergenciaPicker } from "./emergencia-band";
+import { anotarVuelta } from "./volver";
 
 export interface PanelContextValue {
   account: Account;
@@ -36,8 +39,21 @@ const noop = () => () => {};
 /** Verdadero solo en el navegador, después de hidratar: evita mostrar "Entra" un instante a quien ya entró. */
 export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
-function Inner({ account, nit, emergenciaId, tabs, children }: { account: Account; nit: string | undefined; emergenciaId: EmergenciaId; tabs: TabItem[]; children: ReactNode }) {
+function Inner({ account, nit, emergenciaId, children }: { account: Account; nit: string | undefined; emergenciaId: EmergenciaId; children: ReactNode }) {
   const view = useVista(emergenciaId);
+  // El menú sale de la cuenta: qué papel tiene y qué tiene hoy en esta emergencia.
+  const tabs = menuDe(account, nit, view);
+  // Dónde está, para poder volver aquí desde una página pública (el detalle de un pago, la obra, el territorio).
+  const pathname = usePathname();
+  const pestana = pestanaDe(tabs, pathname)?.label;
+  useEffect(() => {
+    if (!pestana) return;
+    const anotar = () => anotarVuelta({ cuenta: account.id, href: `${window.location.pathname}${window.location.search}`, label: pestana });
+    anotar();
+    // Al hacer clic se anota otra vez, antes de salir: así la vuelta trae el filtro que estaba puesto.
+    document.addEventListener("click", anotar, true);
+    return () => document.removeEventListener("click", anotar, true);
+  }, [account.id, pathname, pestana]);
   const options = EMERGENCIAS.filter((emergencia) => account.emergencias.includes(emergencia.id));
   return (
     <PanelContext.Provider value={{ account, nit, emergencia: view.emergencia, view }}>
@@ -58,7 +74,10 @@ function Inner({ account, nit, emergenciaId, tabs, children }: { account: Accoun
           <Tabs items={tabs} dark />
         </div>
       </header>
-      <main className={`${container} pb-24`}>{children}</main>
+      <main className={`${container} pb-24`}>
+        <SubTabs items={tabs} className="pt-8" />
+        {children}
+      </main>
     </PanelContext.Provider>
   );
 }
@@ -67,7 +86,7 @@ function Inner({ account, nit, emergenciaId, tabs, children }: { account: Accoun
  * El marco de los paneles con cuenta: barra oscura (así se nota que entraste), la emergencia que estás viendo,
  * las secciones del panel y tu cuenta. Si nadie entró, o entró con otro papel, invita a entrar.
  */
-export function PanelShell({ role, tabs, tabsFirma, children }: { role: Role; tabs: TabItem[]; /** Las secciones del ordenador del gasto, que no publica ni asigna. */ tabsFirma?: TabItem[]; children: ReactNode }) {
+export function PanelShell({ role, children }: { role: Role; children: ReactNode }) {
   const hydrated = useHydrated();
   const { account, nit, demo } = useSession();
 
@@ -89,8 +108,8 @@ export function PanelShell({ role, tabs, tabsFirma, children }: { role: Role; ta
         <main className={`${container} py-24`}>
           <h1 className={pageTitle}>Esta parte es para {ROLES[role].name.toLowerCase()}</h1>
           <p className={`mt-5 max-w-[36rem] ${lead}`}>
-            {account ? `Entraste como ${account.name}. ` : ""}Entra con una cuenta de {ROLES[role].name.toLowerCase()} para verla. En la demo no hay
-            contraseña: elige una cuenta de ejemplo.
+            {account ? `Entraste como ${account.name}. ` : ""}Entra con una cuenta de {ROLES[role].name.toLowerCase()} para verla. Estas son las de
+            ejemplo de la demo.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             {examples.map((example) => (
@@ -111,7 +130,7 @@ export function PanelShell({ role, tabs, tabsFirma, children }: { role: Role; ta
 
   return (
     <div className="min-h-svh bg-papel">
-      <Inner account={account} nit={nit} emergenciaId={emergenciaId} tabs={account.firma && tabsFirma ? tabsFirma : tabs}>
+      <Inner account={account} nit={nit} emergenciaId={emergenciaId}>
         {children}
       </Inner>
     </div>

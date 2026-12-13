@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 
 import { Menu, MenuItem } from "@/components/base/menu";
-import { Tabs } from "@/components/base/tabs";
+import { SubTabs, Tabs, type TabItem } from "@/components/base/tabs";
 import { EMERGENCIAS, HOY, type Emergencia } from "@/lib/datos";
 import { obrasDe } from "@/lib/obras/datos";
 import { daysBetween } from "@/lib/llaves";
@@ -86,33 +86,71 @@ export function EmergenciaBand({ id }: { id: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const base = `/emergencias/${emergencia.id}`;
-  const tabs = [
+  // Siete secciones en vez de diez: lo que va junto comparte pestaña y se elige en una segunda fila.
+  const activa = emergencia.status === "activa";
+  const conPrueba = emergencia.id === "terremoto-2026"; // La prueba con contratos reales de SECOP: solo el terremoto los tiene cargados.
+  const tabs: TabItem[] = [
     { href: base, label: "Resumen", exact: true },
     { href: `${base}/plata`, label: "La plata" },
-    { href: `${base}/territorio`, label: "Territorio" },
-    { href: `${base}/mapa`, label: "Mapa" },
     { href: `${base}/pagos`, label: "Pagos" },
-    ...(emergencia.status === "activa" ? [{ href: `${base}/convocatorias`, label: "Convocatorias" }] : []),
-    { href: `${base}/precios`, label: "Precios" },
-    { href: `${base}/calificacion`, label: "Calificación" },
+    {
+      href: `${base}/territorio`,
+      label: "Territorio",
+      sub: [
+        { href: `${base}/territorio`, label: "Por municipio" },
+        { href: `${base}/mapa`, label: "En el mapa" },
+      ],
+    },
+    activa
+      ? {
+          href: `${base}/convocatorias`,
+          label: "Compras",
+          sub: [
+            { href: `${base}/convocatorias`, label: "Convocatorias" },
+            { href: `${base}/precios`, label: "Precios de referencia" },
+          ],
+        }
+      : { href: `${base}/precios`, label: "Precios" },
     ...(obrasDe(emergencia.id).length > 0 ? [{ href: `${base}/obra`, label: "Obras" }] : []),
-    // La prueba con contratos reales de SECOP: solo el terremoto los tiene cargados.
-    ...(emergencia.id === "terremoto-2026" ? [{ href: `${base}/prueba`, label: "La prueba" }] : []),
+    conPrueba
+      ? {
+          href: `${base}/calificacion`,
+          label: "Control",
+          sub: [
+            { href: `${base}/calificacion`, label: "Calificación" },
+            { href: `${base}/prueba`, label: "La prueba con contratos reales" },
+          ],
+        }
+      : { href: `${base}/calificacion`, label: "Calificación" },
   ];
   return (
-    <div className="sticky top-[72px] z-30 border-b border-linea bg-papel/90 backdrop-blur-xl">
-      <div className={`${container} flex min-h-[64px] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2`}>
-        <EmergenciaPicker
-          current={emergencia}
-          onPick={(next) => {
-            const rest = pathname.slice(base.length).split("/")[1];
-            const keep = rest && rest !== "pagos" ? `/${rest}` : rest === "pagos" ? "/pagos" : "";
-            const allowed = next.status === "activa" || keep !== "/convocatorias";
-            router.push(`/emergencias/${next.id}${allowed ? keep : ""}`);
-          }}
-        />
-        <Tabs items={tabs} />
+    <>
+      <div className="sticky top-[72px] z-30 border-b border-linea bg-papel/90 backdrop-blur-xl">
+        <div className={`${container} flex min-h-[64px] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2`}>
+          <EmergenciaPicker
+            current={emergencia}
+            onPick={(next) => {
+              const rest = pathname.slice(base.length).split("/")[1];
+              // Se queda en la misma sección si la otra emergencia la tiene; si no, en la más cercana.
+              const keep =
+                rest === "convocatorias" && next.status !== "activa"
+                  ? "/precios"
+                  : rest === "prueba" && next.id !== "terremoto-2026"
+                    ? "/calificacion"
+                    : rest === "obra" && obrasDe(next.id).length === 0
+                      ? ""
+                      : rest
+                        ? `/${rest}`
+                        : "";
+              router.push(`/emergencias/${next.id}${keep}`);
+            }}
+          />
+          <Tabs items={tabs} />
+        </div>
       </div>
-    </div>
+      <div className={container}>
+        <SubTabs items={tabs} className="pt-6" />
+      </div>
+    </>
   );
 }

@@ -6,8 +6,11 @@ import { useState } from "react";
 
 import { Cifra } from "@/components/base/cifra";
 import { PageIntro } from "@/components/base/seccion";
+import { ObraHoyContratista } from "@/components/obra/hoy";
 import { HOY } from "@/lib/datos";
 import { dateTiny, money, rubroName } from "@/lib/llaves";
+import { obraDelContratista } from "@/lib/obras/datos";
+import { useObra } from "@/lib/obras/flujo";
 import { reglaEnPalabras, tramoDe } from "@/lib/proveedor/inscripcion";
 import { convocatoriasAbiertas, esperaFactura, estadoDe, misPagos, resumenDe, type Estado } from "@/lib/proveedor/panel";
 import { button, chip, dot, rows } from "@/lib/ui";
@@ -26,7 +29,10 @@ const TONO = { espera: "espera", frenada: "alerta", pagada: "ok" } as const;
 export function ProveedorHoy() {
   const { nit, provider, emergencia, view, todos } = useProveedor();
   const [elegida, setElegida] = useState<string | null>(null);
+  const obraVista = useObra(obraDelContratista(nit)?.id);
   if (!nit || !provider) return <Portada />;
+  // Quien construye una obra la ve primero: es lo que tiene entre manos en esta emergencia.
+  const obra = obraVista && obraVista.obra.emergencia === emergencia.id ? obraVista : undefined;
 
   const pagos = misPagos(view, nit);
   const resumen = resumenDe(pagos);
@@ -45,7 +51,9 @@ export function ProveedorHoy() {
   const actual = porCobrar.find((pago) => pago.entrega.id === elegida) ?? porCobrar[0];
 
   const lead =
-    pagos.length === 0
+    obra && pagos.length === 0
+      ? `Construyes «${obra.obra.title}». Te han girado ${money(obra.giradoValor)} de ${money(obra.obra.valor)} y la obra va en ${Math.round(obra.comprobado)} % comprobado en el sitio.`
+      : pagos.length === 0
       ? `${provider.name} todavía no tiene entregas en esta emergencia. Empieza por postularte a una convocatoria${rubros ? ` de ${rubros}` : ""}.`
       : `Te han girado ${money(resumen.girado)} en esta emergencia y tienes ${money(resumen.espera + resumen.frenado)} por cobrar en ${plural(porCobrar.length, "entrega", "entregas")}${
           facturas.length ? `. ${facturas.length === 1 ? "Una espera" : `${facturas.length} esperan`} tu factura` : ""
@@ -111,11 +119,16 @@ export function ProveedorHoy() {
         </div>
       ) : null}
 
+      {obra ? <ObraHoyContratista /> : null}
+
       {pagos.length === 0 ? (
-        <>
-          {convocatorias}
-          {tope}
-        </>
+        // Sin entregas de suministros: a quien construye una obra no se le ofrece postularse a comprar kits.
+        obra ? null : (
+          <>
+            {convocatorias}
+            {tope}
+          </>
+        )
       ) : (
         <>
           <Franja tono="piedra" id="cobrar">
