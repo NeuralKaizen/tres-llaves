@@ -354,8 +354,8 @@ export function Confirmar() {
             onSi={() => setStep("parte")}
             onConfirmar={(estado, nota) => {
               setParteId({ obra: parte.obra.id, hito: parte.hito.id });
-              confirmarJunta(parte.obra, parte.hito.id, estado, nota);
-              setStep("parte-hecho");
+              // Si la parte ya no esperaba a la junta (se confirmó en otra pestaña), se muestra que ya se confirmó
+              setStep(confirmarJunta(parte.obra, parte.hito.id, estado, nota) ? "parte-hecho" : "parte");
             }}
           />
         ) : null}
@@ -488,13 +488,25 @@ function ParteObra({
         </div>
       </dl>
 
-      {hito.junta?.estado === "no-coincide" ? (
+      {hito.estado !== "por-junta" ? (
+        <div className="mt-7 rounded-2xl bg-piedra p-5">
+          <p className="text-[16px] font-semibold text-tinta">Esta parte ya se confirmó</p>
+          <p className="mt-1 text-[15px] text-niebla">
+            {hito.junta ? `El ${dateLong(hito.junta.fecha)} la junta confirmó que «${hito.name}» está hecha.` : `«${hito.name}» ya no espera a la junta.`}
+          </p>
+          <Link href={`/emergencias/${obra.emergencia}/obra`} className={`${button({ variant: "secondary", size: "sm" })} mt-4`}>
+            Ver la obra
+          </Link>
+        </div>
+      ) : null}
+
+      {hito.estado === "por-junta" && hito.junta?.estado === "no-coincide" ? (
         <p className="mt-6 rounded-2xl bg-maiz-50 px-5 py-4 text-[15px] leading-snug text-tinta">
           La junta ya dijo que no coincide{hito.junta.nota ? `: «${hito.junta.nota}»` : ""}. Si ya se arregló, confírmalo.
         </p>
       ) : null}
 
-      {step === "parte" ? (
+      {hito.estado !== "por-junta" ? null : step === "parte" ? (
         <div className="mt-8">
           <p className="font-display text-[22px] font-semibold tracking-[-0.02em] text-tinta">¿La ves hecha?</p>
           <p className="mt-1 text-[15px] text-niebla">Desde la calle o entrando a la obra: ¿están las {cantidad}?</p>

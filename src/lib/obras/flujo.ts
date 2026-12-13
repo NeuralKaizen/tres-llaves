@@ -121,13 +121,16 @@ export function facturar(obra: Obra, hitoId: string, numero: string, valor: numb
   return pasa;
 }
 
-/** La parte de una obra que espera a la junta con este código. Una parte que no espera a la junta no se encuentra. */
+/**
+ * La parte de una obra con este código: la que espera a la junta o la que la junta ya confirmó (para decirle que ya
+ * se confirmó, no que el código no existe). Una parte que nunca llegó a la junta no tiene código vigente.
+ */
 export function buscarParte(codigo: string, demo: ObrasDemo = readDemo().obras): { obra: Obra; hito: HitoVista } | undefined {
   const limpio = codigo.replace(/\D/g, "");
   if (!limpio) return undefined;
   for (const obra of OBRAS) {
     const hito = vistaObra(obra, demo, HOY).hitos.find((item) => item.codigo === limpio);
-    if (hito) return hito.estado === "por-junta" ? { obra, hito } : undefined;
+    if (hito && (hito.estado === "por-junta" || hito.junta?.estado === "confirmado")) return { obra, hito };
   }
   return undefined;
 }

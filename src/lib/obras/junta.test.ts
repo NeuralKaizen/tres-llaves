@@ -40,11 +40,15 @@ test("un estado guardado antes de las juntas no falla", () => {
   assert.equal(estado(viejo, "cimentacion"), "por-junta");
 });
 
-test("el código encuentra solo una parte que espera a la junta", () => {
+test("el código encuentra la parte que espera a la junta, y la que la junta ya confirmó", () => {
   assert.match(codigo("cimentacion"), /^\d{6}$/);
-  assert.equal(buscarParte(codigo("cimentacion"), OBRAS_VACIO)?.hito.id, "cimentacion");
+  assert.equal(buscarParte(codigo("cimentacion"), OBRAS_VACIO)?.hito.estado, "por-junta");
+  // Ya confirmada: se encuentra para decir que ya se confirmó, en vez de contar como un código que no existe
+  const demolicion = buscarParte(codigo("demolicion"), OBRAS_VACIO);
+  assert.equal(demolicion?.hito.id, "demolicion");
+  assert.equal(demolicion?.hito.junta?.estado, "confirmado");
+  // Una parte que nunca llegó a la junta no tiene código vigente
   assert.equal(buscarParte(codigo("estructura"), OBRAS_VACIO), undefined);
-  assert.equal(buscarParte(codigo("demolicion"), OBRAS_VACIO), undefined);
   assert.equal(buscarParte("000000", OBRAS_VACIO), undefined);
 });
 

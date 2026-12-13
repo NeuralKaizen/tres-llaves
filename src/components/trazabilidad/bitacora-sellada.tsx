@@ -15,6 +15,8 @@ const VISTOS = 7;
 const PASO_MS = 170;
 /** El registro de la cola que se cambia en la prueba: el tercero desde el final. */
 const ATRAS = 3;
+/** Lo que se le suma al monto en la prueba, en millones: siempre cambia, aunque el monto sea cero. */
+const ALTERADO = 100;
 
 const ESTADO: Record<GiroEvent["state"], { label: string; tone: Tone }> = {
   pagado: { label: "Girado", tone: "ok" },
@@ -33,12 +35,20 @@ export function BitacoraSellada() {
   // Cuántos registros visibles ya pasó la revisión. null: no se está revisando.
   const [revisados, setRevisados] = useState<number | null>(null);
 
+  // Si entra un giro nuevo (otra pestaña), la revisión anterior ya no corresponde a la cadena que se ve
+  const [largo, setLargo] = useState(ledger.length);
+  if (largo !== ledger.length) {
+    setLargo(ledger.length);
+    setResultado(null);
+    setRevisados(null);
+  }
+
   const porFolio = useMemo(() => new Map(giros.map((giro) => [giro.folio, giro])), [giros]);
   const objetivo = ledger.length - ATRAS;
 
   // La copia de la cadena que se revisa: con el monto cambiado si se pidió. La bitácora de verdad no se toca.
   const cadena = useMemo(
-    () => (cambiado && ledger[objetivo] ? ledger.map((event, index) => (index === objetivo ? { ...event, amount: event.amount * 2 } : event)) : ledger),
+    () => (cambiado && ledger[objetivo] ? ledger.map((event, index) => (index === objetivo ? { ...event, amount: event.amount + ALTERADO } : event)) : ledger),
     [cambiado, ledger, objetivo],
   );
   const cola = cadena.slice(-VISTOS);
@@ -116,7 +126,7 @@ export function BitacoraSellada() {
                       </div>
                       <p className="mt-1.5 text-[14px] text-niebla">
                         {giro?.payee.name ?? `NIT ${event.payee}`}, {when(event.at)}
-                        {tocado ? <span className="text-alerta">. Monto cambiado en esta página: era {money(event.amount / 2)}</span> : null}
+                        {tocado ? <span className="text-alerta">. Monto cambiado en esta página: era {money(event.amount - ALTERADO)}</span> : null}
                       </p>
                       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-niebla">
                         <span className="inline-flex items-center gap-1.5" title={event.hash}>

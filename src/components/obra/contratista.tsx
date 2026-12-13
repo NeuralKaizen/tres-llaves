@@ -318,7 +318,9 @@ export function ObraContratista({ seccion = "reportar" }: { seccion?: SeccionCon
             </ul>
           ) : (
             <p className="text-[16px] text-niebla">
-              Para que un hito llegue aquí tiene que estar completo y confirmado en el sitio.{" "}
+              {vista.hitos.some((hito) => hito.estado === "por-junta")
+                ? `«${vista.hitos.find((hito) => hito.estado === "por-junta")?.name}» ya está confirmado en el sitio y espera a la junta del barrio; con su confirmación, la interventoría aprueba el acta y aquí presentas la factura.`
+                : "Para que un hito llegue aquí tiene que estar completo, confirmado en el sitio y por la junta del barrio."}{" "}
               <Link href="/proveedor/obra" className="font-medium text-tinta underline decoration-humo underline-offset-4 hover:decoration-tinta">
                 Reportar el día de hoy
               </Link>
