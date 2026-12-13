@@ -1,21 +1,25 @@
 // La obra de ejemplo del terremoto. Es inventada, como el resto de los datos de la demo: sirve para mostrar cómo
 // se lleva la bitácora. Sus reportes diarios se arman desde un calendario corto para no escribirlos uno por uno.
 
+import { foto } from "@/lib/fotos";
 import { addDays, daysBetween } from "@/lib/llaves";
 
-import type { Acta, Documento, FacturaObra, Hito, Junta, Obra, Reporte, Revision } from "./tipos";
+import type { Acta, Cuadrilla, Documento, FacturaObra, FotoObra, Hito, Junta, Nota, Obra, Reporte, Revision } from "./tipos";
 
 export const CONTRATISTA_NIT = "900.000.120-9";
 export const CONTRATISTA_NAME = "Constructora del San Juan S.A.S.";
 export const INTERVENTOR_NAME = "Interventoría de la obra";
 
+/** El lote del puesto de salud, en el barrio Centro de Nóvita. */
+const LUGAR = { lat: 4.8551, lng: -76.616 };
+
 const HITOS: Hito[] = [
-  { id: "cerramiento", name: "Cerramiento e instalación de la obra", peso: 10, unit: "metros de cerramiento", unitOne: "metro de cerramiento", qty: 120, codigo: "418205" },
-  { id: "demolicion", name: "Demolición y retiro de escombros", peso: 15, unit: "m³ de escombro", unitOne: "m³ de escombro", qty: 480, codigo: "530917" },
-  { id: "cimentacion", name: "Cimentación", peso: 25, unit: "zapatas", unitOne: "zapata", qty: 14, codigo: "472913" },
-  { id: "estructura", name: "Estructura y muros", peso: 30, unit: "m² de estructura", unitOne: "m² de estructura", qty: 320, codigo: "615028" },
-  { id: "cubierta", name: "Cubierta", peso: 12, unit: "m² de cubierta", unitOne: "m² de cubierta", qty: 320, codigo: "780341" },
-  { id: "acabados", name: "Acabados y entrega", peso: 8, unit: "m² de acabados", unitOne: "m² de acabados", qty: 320, codigo: "903456" },
+  { id: "cerramiento", name: "Cerramiento e instalación de la obra", peso: 10, unit: "metros de cerramiento", unitOne: "metro de cerramiento", qty: 120, codigo: "418205", desde: "2026-10-19", hasta: "2026-10-24" },
+  { id: "demolicion", name: "Demolición y retiro de escombros", peso: 15, unit: "m³ de escombro", unitOne: "m³ de escombro", qty: 480, codigo: "530917", desde: "2026-10-26", hasta: "2026-11-11" },
+  { id: "cimentacion", name: "Cimentación", peso: 25, unit: "zapatas", unitOne: "zapata", qty: 14, codigo: "472913", desde: "2026-11-12", hasta: "2026-11-30" },
+  { id: "estructura", name: "Estructura y muros", peso: 30, unit: "m² de estructura", unitOne: "m² de estructura", qty: 320, codigo: "615028", desde: "2026-12-01", hasta: "2027-01-09" },
+  { id: "cubierta", name: "Cubierta", peso: 12, unit: "m² de cubierta", unitOne: "m² de cubierta", qty: 320, codigo: "780341", desde: "2027-01-11", hasta: "2027-01-27" },
+  { id: "acabados", name: "Acabados y entrega", peso: 8, unit: "m² de acabados", unitOne: "m² de acabados", qty: 320, codigo: "903456", desde: "2027-01-28", hasta: "2027-02-15" },
 ];
 
 const INICIO = "2026-10-19";
@@ -28,6 +32,8 @@ const LLUVIA: Record<string, string> = {
   "2026-11-04": "Lluvia fuerte todo el día: no se pudo cargar escombro",
   "2026-11-11": "El río creció y la vía a la escombrera estuvo cerrada",
 };
+/** Días en que llovió por la tarde pero se trabajó. */
+const TARDE_DE_LLUVIA = ["2026-10-27", "2026-11-03", "2026-11-10", "2026-11-18", "2026-11-25", "2026-12-05"];
 /**
  * Los días en que se fundió una zapata: las catorce, hasta la visita del 3 de diciembre. Así la cimentación queda
  * completa y confirmada por la interventoría, esperando a la junta.
@@ -39,30 +45,138 @@ const FUNDIDAS = [
 /** Después de la cimentación empieza la estructura: lo reportado aún no lo confirma la interventoría. */
 const FIN_CIMENTACION = "2026-12-03";
 
+export const RESIDENTE = "Ing. Yuliana Mosquera Rentería";
+export const RESIDENTE_INTERVENTORIA = "Ing. Darío Palacios Córdoba";
+export const SUPERVISOR = "Arq. Leidy Cuesta Hinestroza";
+
 const esDomingo = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
+
+/** Un número fijo para cada día: da variedad a los datos de ejemplo sin que cambien entre una carga y otra. */
+const semilla = (dia: string) => Number(dia.slice(8, 10)) * 7 + Number(dia.slice(5, 7)) * 3;
+
+/** Una foto de ejemplo del registro fotográfico: real y de licencia libre, pero de otra obra. */
+function ejemplo(id: string, fecha: string, hora: string, pie: string): FotoObra {
+  const info = foto(id);
+  return { src: info.src, at: `${fecha}T${hora}:00-05:00`, pie, credito: `Foto de ejemplo: ${info.author}, ${info.license}` };
+}
+
+/** Lo que cambia de una etapa de la obra a otra. */
+interface Etapa {
+  hito: string;
+  texto: string;
+  cantidad: number;
+  cuadrilla: Cuadrilla;
+  maquinaria: string;
+  materiales?: string;
+  ambiental?: string;
+  fotos: [string, string][];
+}
+
+function etapaDe(fecha: string): Etapa {
+  if (fecha <= "2026-10-24") {
+    return {
+      hito: "cerramiento",
+      texto: "Cerramiento en teja metálica sobre la carrera 3, campamento, punto de agua y valla informativa de la obra",
+      cantidad: 20,
+      cuadrilla: { direccion: 2, oficiales: 2, ayudantes: 3, operadores: 1, sst: 0 },
+      maquinaria: "Volqueta",
+      materiales: "40 tejas de zinc y 24 listones de madera",
+      fotos: [["obra-cerramiento", "Frente de trabajo cerrado con polisombra"]],
+    };
+  }
+  if (fecha <= "2026-11-14") {
+    return {
+      hito: "demolicion",
+      texto: "Demolición de muros agrietados del ala norte y cargue de escombro a la escombrera autorizada",
+      cantidad: 30,
+      cuadrilla: { direccion: 2, oficiales: 2, ayudantes: 4, operadores: 3, sst: 1 },
+      maquinaria: "Retroexcavadora y dos volquetas",
+      ambiental: "30 m³ de escombro llevados a la escombrera municipal, con 5 recibos de volqueta",
+      fotos: [["obra-demolicion", "Cargue de escombro del ala norte"]],
+    };
+  }
+  if (fecha > FIN_CIMENTACION) {
+    return {
+      hito: "estructura",
+      texto: "Armado de columnas del eje A y levante de muros en bloque sobre la cimentación",
+      cantidad: 16,
+      cuadrilla: { direccion: 2, oficiales: 5, ayudantes: 7, operadores: 1, sst: 1 },
+      maquinaria: "Mezcladora y andamios certificados",
+      materiales: "600 bloques n.º 5, 20 bultos de cemento y 0,8 t de acero de 1/2″",
+      fotos: [
+        ["obra-columnas", "Columnas del eje A con el hierro armado"],
+        ["obra-muros", "Levante de muros en bloque, costado sur"],
+      ],
+    };
+  }
+  const fundida = FUNDIDAS.includes(fecha);
+  return fundida
+    ? {
+        hito: "cimentacion",
+        texto: "Se fundió una zapata con concreto de 3.000 psi y se tomaron cilindros de prueba",
+        cantidad: 1,
+        cuadrilla: { direccion: 2, oficiales: 4, ayudantes: 6, operadores: 1, sst: 1 },
+        maquinaria: "Mezcladora y vibrador",
+        materiales: "35 bultos de cemento, 4 m³ de arena y 5 m³ de triturado",
+        fotos: [
+          ["obra-concreto", "Fundida de la zapata del día"],
+          ["obra-estructura-2", "Hierro de la zapata siguiente, listo para fundir"],
+        ],
+      }
+    : {
+        hito: "cimentacion",
+        texto: "Excavación, armado de hierro y formaleta de la zapata siguiente",
+        cantidad: 0,
+        cuadrilla: { direccion: 2, oficiales: 4, ayudantes: 6, operadores: 1, sst: 1 },
+        maquinaria: "Retroexcavadora",
+        materiales: "1,2 t de acero de 5/8″",
+        fotos: [["obra-excavacion", "Excavación y hierro de la zapata"]],
+      };
+}
 
 function reporteDe(obra: string, fecha: string): Reporte | null {
   if (esDomingo(fecha)) return null;
   const base = { id: `${obra}-${fecha}`, obra, fecha };
-  if (LLUVIA[fecha]) return { ...base, trabajado: false, motivo: LLUVIA[fecha], texto: "No se trabajó", personal: 0 };
-  if (fecha <= "2026-10-24") {
-    return { ...base, trabajado: true, texto: "Cerramiento en teja metálica, campamento y punto de agua para la obra", hito: "cerramiento", cantidad: 20, personal: 8, maquinaria: "Volqueta" };
+  const firma = { por: RESIDENTE, cargo: "Residente de obra", at: `${fecha}T17:${String(10 + (semilla(fecha) % 45)).padStart(2, "0")}:00-05:00` };
+  if (LLUVIA[fecha]) {
+    return {
+      ...base,
+      trabajado: false,
+      motivo: LLUVIA[fecha],
+      texto: "No se trabajó",
+      personal: 0,
+      clima: { manana: "lluvia-fuerte", tarde: "lluvia-fuerte" },
+      sst: { charla: false, incidentes: 0 },
+      firma,
+    };
   }
-  if (fecha <= "2026-11-14") {
-    return { ...base, trabajado: true, texto: "Demolición de muros agrietados y cargue de escombro a la escombrera autorizada", hito: "demolicion", cantidad: 30, personal: 12, maquinaria: "Retroexcavadora y dos volquetas" };
-  }
-  if (fecha > FIN_CIMENTACION) {
-    return { ...base, trabajado: true, texto: "Armado de columnas y levante de muros en bloque sobre la cimentación", hito: "estructura", cantidad: 16, personal: 16, maquinaria: "Mezcladora y andamios" };
-  }
-  const fundida = FUNDIDAS.includes(fecha);
+  const etapa = etapaDe(fecha);
+  const lluvia = TARDE_DE_LLUVIA.includes(fecha);
+  // Un ayudante más o menos según el día: ninguna cuadrilla es idéntica dos días seguidos.
+  const cuadrilla = { ...etapa.cuadrilla, ayudantes: etapa.cuadrilla.ayudantes + (semilla(fecha) % 3) - 1 };
+  const personal = cuadrilla.direccion + cuadrilla.oficiales + cuadrilla.ayudantes + cuadrilla.operadores + cuadrilla.sst;
+  const incidente = fecha === "2026-11-06";
   return {
     ...base,
     trabajado: true,
-    texto: fundida ? "Se fundió una zapata con concreto de 3.000 psi y se tomaron cilindros de prueba" : "Excavación, armado de hierro y formaleta de la zapata siguiente",
-    hito: "cimentacion",
-    cantidad: fundida ? 1 : 0,
-    personal: 14,
-    maquinaria: fundida ? "Mezcladora y vibrador" : "Retroexcavadora",
+    texto: etapa.texto,
+    hito: etapa.hito,
+    cantidad: etapa.cantidad,
+    personal,
+    cuadrilla,
+    maquinaria: etapa.maquinaria,
+    ...(etapa.materiales ? { materiales: etapa.materiales } : {}),
+    ...(etapa.ambiental ? { ambiental: etapa.ambiental } : {}),
+    jornada: { desde: "07:00", hasta: lluvia ? "15:30" : "17:00" },
+    clima: { manana: semilla(fecha) % 4 === 0 ? "nublado" : "seco", tarde: lluvia ? "lluvia" : semilla(fecha) % 3 === 0 ? "nublado" : "seco" },
+    sst: incidente
+      ? { charla: true, incidentes: 1, nota: "Un ayudante se golpeó la mano con escombro. Se atendió en el sitio y se reportó a la ARL; volvió al trabajo al día siguiente" }
+      : { charla: true, incidentes: 0 },
+    ...(fecha === "2026-11-26" ? { novedades: "Visita de la Secretaría de Salud departamental para revisar la distribución de los consultorios" } : {}),
+    ...(lluvia ? { novedades: "Se suspendió a las 3:30 p. m. por lluvia" } : {}),
+    lugar: LUGAR,
+    fotos: etapa.fotos.map(([id, pie], index) => ejemplo(id, fecha, index === 0 ? "10:40" : "16:05", pie)),
+    firma,
   };
 }
 
@@ -74,7 +188,7 @@ function armar(obra: string): { reportes: Reporte[]; revisiones: Record<string, 
     if (!reporte) continue;
     reportes.push(reporte);
     const visita = VISITAS.find((dia) => dia >= reporte.fecha);
-    if (visita) revisiones[reporte.id] = { estado: "confirmado", por: INTERVENTOR_NAME, fecha: visita };
+    if (visita) revisiones[reporte.id] = { estado: "confirmado", por: RESIDENTE_INTERVENTORIA, fecha: visita, ...(reporte.cantidad ? { cantidad: reporte.cantidad } : {}) };
   }
   return { reportes, revisiones };
 }
@@ -171,6 +285,46 @@ const FACTURAS: FacturaObra[] = PAGADOS.map((item, index) => ({
   valor: ACTAS[index].valor,
 }));
 
+/**
+ * Las anotaciones de ejemplo de la interventoría: dos que el contratista respondió y se cerraron, y una que lleva
+ * días vencida sin respuesta, para que se vea qué pasa cuando nadie contesta.
+ */
+const NOTAS: Nota[] = [
+  {
+    id: `${ID}-nota-1`,
+    obra: ID,
+    fecha: "2026-10-29",
+    de: "interventoria",
+    por: RESIDENTE_INTERVENTORIA,
+    texto: "Falta la señalización del cerramiento sobre la carrera 3 y dos trabajadores estaban sin casco en la visita.",
+    reporte: `${ID}-2026-10-29`,
+    plazo: "2026-10-31",
+    respuesta: { texto: "Se instalaron cinta reflectiva y dos señales de peatones. Se entregó dotación completa a los dos trabajadores y queda el acta de entrega.", fecha: "2026-10-30", por: RESIDENTE },
+    cierre: { fecha: "2026-11-05", por: RESIDENTE_INTERVENTORIA },
+  },
+  {
+    id: `${ID}-nota-2`,
+    obra: ID,
+    fecha: "2026-11-26",
+    de: "interventoria",
+    por: RESIDENTE_INTERVENTORIA,
+    texto: "Entregar los resultados de laboratorio de los cilindros de concreto de las zapatas 1 a 8, a 7 días.",
+    reporte: `${ID}-2026-11-26`,
+    plazo: "2026-12-03",
+    respuesta: { texto: "Resultados del laboratorio entregados: promedio de 2.340 psi a 7 días, el 78 % de la resistencia de diseño. Cumplen.", fecha: "2026-12-02", por: RESIDENTE },
+    cierre: { fecha: "2026-12-03", por: RESIDENTE_INTERVENTORIA },
+  },
+  {
+    id: `${ID}-nota-3`,
+    obra: ID,
+    fecha: "2026-12-03",
+    de: "interventoria",
+    por: RESIDENTE_INTERVENTORIA,
+    texto: "Antes de fundir columnas, presentar el certificado de calidad del acero y el plan de armado de la estructura.",
+    plazo: "2026-12-09",
+  },
+];
+
 export const OBRAS: Obra[] = [
   {
     id: ID,
@@ -184,6 +338,11 @@ export const OBRAS: Obra[] = [
     contratista: CONTRATISTA_NIT,
     contratistaName: CONTRATISTA_NAME,
     interventor: INTERVENTOR_NAME,
+    residente: RESIDENTE,
+    residenteInterventoria: RESIDENTE_INTERVENTORIA,
+    supervisor: SUPERVISOR,
+    direccion: "Carrera 3 con calle 5, barrio Centro",
+    lugar: LUGAR,
     junta: "Junta de Acción Comunal del barrio Centro de Nóvita",
     valor: VALOR,
     contrato: { numero: "041 de 2026", firmado: "2026-10-09", registro: "2026-10-13", actaInicio: INICIO },
@@ -195,6 +354,7 @@ export const OBRAS: Obra[] = [
     juntas: JUNTAS,
     actas: ACTAS,
     facturas: FACTURAS,
+    notas: NOTAS,
   },
 ];
 

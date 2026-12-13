@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 
 import type { CircleMarker, LayerGroup, Map as LeafletMap, TileLayer } from "leaflet";
+import { HardHat, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Cifra } from "@/components/base/cifra";
@@ -11,8 +12,11 @@ import { RUBRO_ICONS } from "@/components/rubro-icon";
 import type { EmergenciaId } from "@/lib/datos";
 import { COORDENADAS } from "@/lib/datos/coordenadas";
 import { useVista } from "@/lib/flujos";
+import { FichaObra } from "@/components/obra/seguimiento";
 import { money, number, percent, RUBRO_IDS, rubroName, type RubroId } from "@/lib/llaves";
-import { container, field, pill, rows } from "@/lib/ui";
+import { obrasDe } from "@/lib/obras/datos";
+import { useObra } from "@/lib/obras/flujo";
+import { button, container, field, pill, rows } from "@/lib/ui";
 import type { Pago } from "@/lib/vista";
 
 import { porMunicipio } from "./derivar";
@@ -111,6 +115,9 @@ export function MapaPublico({ id }: { id: EmergenciaId }) {
   const [base, setBase] = useState<BaseId>("mapa");
   const [sel, setSel] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
+  // La obra de reconstrucción de la emergencia: un marcador propio que abre su ficha.
+  const obra = useObra(obrasDe(id)[0]?.id);
+  const [ficha, setFicha] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const leaflet = useRef<{ L: Leaflet; map: LeafletMap; capa: LayerGroup; bases: Record<BaseId, TileLayer> } | null>(null);
 
@@ -238,7 +245,33 @@ export function MapaPublico({ id }: { id: EmergenciaId }) {
       circulos[0].bindTooltip(etiqueta, { permanent: true, direction: "top", offset: [0, -radio], opacity: 0.95 });
       for (const circulo of circulos) circulo.on("click", () => setSel(punto.id)).addTo(capa);
     }
-  }, [listo, puntos, sel]);
+    if (obra) {
+      // Un marcador con forma de etiqueta, distinto de los círculos de la plata: dice que es una obra y cuánto va.
+      const marca = document.createElement("button");
+      marca.type = "button";
+      marca.className = "obra-marca";
+      marca.setAttribute("aria-label", `Abrir la ficha de la obra: ${obra.obra.title}`);
+      const nombre = document.createElement("span");
+      nombre.textContent = "Obra";
+      const avance = document.createElement("strong");
+      avance.textContent = `${Math.round(obra.comprobado)} %`;
+      marca.append(nombre, avance);
+      // Va debajo del círculo del municipio, con la punta hacia arriba: encima queda el nombre del municipio.
+      const icono = L.divIcon({ html: marca, className: "obra-icono", iconSize: [110, 34], iconAnchor: [55, -24] });
+      L.marker([obra.obra.lugar.lat, obra.obra.lugar.lng], { icon: icono, zIndexOffset: 1000, keyboard: false })
+        .on("click", () => setFicha(true))
+        .addTo(capa);
+    }
+  }, [listo, puntos, sel, obra]);
+
+  useEffect(() => {
+    if (!ficha) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFicha(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ficha]);
 
   const elegir = (punto: Punto) => {
     setSel(punto.id);
@@ -257,7 +290,7 @@ export function MapaPublico({ id }: { id: EmergenciaId }) {
       <div className={container}>
         <PageIntro
           title="Dónde está la emergencia y a dónde llegó la plata"
-          lead={`Cada círculo es un municipio de ${emergencia.name}. Su área es lo asignado; el núcleo, lo que ya se giró con sus tres llaves. Filtra por rubro o por quién compra.`}
+          lead={`Cada círculo es un municipio de ${emergencia.name}. Su área es lo asignado; el núcleo, lo que ya se giró con sus tres llaves. Filtra por rubro o por quién compra.${obra ? " La etiqueta negra es una obra de reconstrucción: tócala para ver cómo va." : ""}`}
           aside={<Cifra label={`Asignado en ${number(con)} de ${number(puntos.length)} municipios`} value={total} note={`${percent(girado, total)} % ya se giró`} />}
         />
 
@@ -318,6 +351,21 @@ export function MapaPublico({ id }: { id: EmergenciaId }) {
                 ]}
               />
             </div>
+            {obra ? (
+              <button type="button" onClick={() => setFicha(true)} className="mt-6 grid w-full gap-x-6 gap-y-3 rounded-[24px] bg-white px-6 py-5 text-left ring-1 ring-linea transition-shadow hover:ring-humo sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+                <span className="grid size-11 place-items-center rounded-full bg-tinta text-white">
+                  <HardHat className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13.5px] font-medium text-niebla">Obra de reconstrucción en {obra.obra.municipio}</span>
+                  <span className="mt-0.5 block text-[17px] font-semibold text-tinta">{obra.obra.title}</span>
+                  <span className="mt-1 block text-[14px] text-niebla">
+                    {Math.round(obra.comprobado)} % de avance medido, {money(obra.giradoValor)} invertidos de {money(obra.obra.valor)}
+                  </span>
+                </span>
+                <span className={button({ variant: "secondary", size: "sm" })}>Ver cómo va</span>
+              </button>
+            ) : null}
           </div>
 
           <div>
@@ -356,6 +404,31 @@ export function MapaPublico({ id }: { id: EmergenciaId }) {
           </div>
         </div>
       </div>
+
+      {obra && ficha ? (
+        <div role="dialog" aria-modal="true" aria-labelledby="ficha-obra-titulo" className="fixed inset-0 z-[1500] flex items-end justify-center bg-noche/60 sm:items-center sm:p-6" onClick={() => setFicha(false)}>
+          <div className="max-h-[92dvh] w-full max-w-[64rem] overflow-y-auto rounded-t-[28px] bg-white px-6 py-7 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.6)] sm:rounded-[28px] sm:px-10 sm:py-9" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-8 flex items-start justify-between gap-6">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-niebla">
+                  Obra de reconstrucción en {obra.obra.municipio}. {obra.obra.direccion}
+                </p>
+                <h2 id="ficha-obra-titulo" className="mt-1 font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-tinta">
+                  {obra.obra.title}
+                </h2>
+                <p className="mt-2 text-[14.5px] leading-snug text-niebla">
+                  Construye {obra.obra.contratistaName}. Paga {obra.obra.contratante}. Mide y confirma la interventoría.
+                </p>
+              </div>
+              <button type="button" onClick={() => setFicha(false)} className={button({ variant: "secondary", size: "sm" })} autoFocus>
+                <X className="size-4" aria-hidden />
+                Cerrar
+              </button>
+            </div>
+            <FichaObra vista={obra} />
+          </div>
+        </div>
+      ) : null}
 
       <Capitulo
         id="recorrido"

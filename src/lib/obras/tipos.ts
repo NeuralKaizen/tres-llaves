@@ -24,6 +24,45 @@ export interface Hito {
    * interventoría la confirma completa; en la demo lo ve quien contrata y la interventoría.
    */
   codigo?: string;
+  /** El programa de obra pactado: entre qué días se debía ejecutar esta parte, AAAA-MM-DD. */
+  desde: string;
+  hasta: string;
+}
+
+/** El estado del tiempo de media jornada. La lluvia fuerte justifica no trabajar. */
+export type Clima = "seco" | "nublado" | "lluvia" | "lluvia-fuerte";
+
+/** Quiénes estuvieron en la obra, por oficio. La suma es el personal del día. */
+export interface Cuadrilla {
+  /** Residente de obra y maestro. */
+  direccion: number;
+  oficiales: number;
+  ayudantes: number;
+  /** Operadores de maquinaria y conductores. */
+  operadores: number;
+  /** Inspector de seguridad y salud en el trabajo. */
+  sst: number;
+}
+
+/** Una foto del registro fotográfico del día. */
+export interface FotoObra {
+  /** La ruta de una foto de ejemplo o la foto reducida, guardada en este navegador. */
+  src: string;
+  /** Cuándo se subió. */
+  at?: string;
+  /** Qué muestra. */
+  pie?: string;
+  /** De quién es, si es una foto de ejemplo con licencia libre. */
+  credito?: string;
+}
+
+/** Seguridad y salud en el trabajo: lo mínimo que una bitácora pública tiene que decir cada día. */
+export interface Sst {
+  /** Si se dio la charla de seguridad antes de empezar. */
+  charla: boolean;
+  /** Accidentes o incidentes del día. Cero también se escribe. */
+  incidentes: number;
+  nota?: string;
 }
 
 /** El reporte de un día, escrito por el contratista. */
@@ -46,6 +85,22 @@ export interface Reporte {
   /** Cuándo se subió la foto. */
   fotoAt?: string;
   lugar?: { lat: number; lng: number };
+  /** La jornada: a qué hora se empezó y a qué hora se terminó. */
+  jornada?: { desde: string; hasta: string };
+  clima?: { manana: Clima; tarde: Clima };
+  /** El personal por oficio. `personal` es la suma. */
+  cuadrilla?: Cuadrilla;
+  /** Materiales que entraron a la obra ese día. */
+  materiales?: string;
+  sst?: Sst;
+  /** A dónde fue el escombro o qué se hizo con los residuos. */
+  ambiental?: string;
+  /** Visitas, instrucciones recibidas, cualquier cosa fuera de lo normal. */
+  novedades?: string;
+  /** El registro fotográfico del día. `foto` es la forma vieja, de una sola. */
+  fotos?: FotoObra[];
+  /** Quién firma el folio y cuándo: desde ahí no se edita ni se borra. */
+  firma?: { por: string; cargo: string; at: string };
 }
 
 /** Lo que dijo quien confirma: quien reporta no confirma. */
@@ -55,6 +110,39 @@ export interface Revision {
   /** El día de la visita, AAAA-MM-DD. */
   fecha: string;
   nota?: string;
+  /** Lo que la interventoría midió en el sitio, en la unidad del hito. Si es menos que lo reportado, solo eso cuenta. */
+  cantidad?: number;
+}
+
+/**
+ * Una anotación de la interventoría o de la supervisión de la entidad en la bitácora: algo que el contratista tiene
+ * que responder antes de una fecha. Se cierra cuando quien la escribió acepta la respuesta. No se borra.
+ */
+export interface Nota {
+  id: string;
+  obra: string;
+  /** El día en que se escribió, AAAA-MM-DD. */
+  fecha: string;
+  de: "interventoria" | "supervision";
+  por: string;
+  texto: string;
+  /** El folio del que habla, si habla de uno. */
+  reporte?: string;
+  /** Hasta cuándo tiene el contratista para responder, AAAA-MM-DD. */
+  plazo: string;
+  respuesta?: NotaRespuesta;
+  cierre?: NotaCierre;
+}
+
+export interface NotaRespuesta {
+  texto: string;
+  fecha: string;
+  por: string;
+}
+
+export interface NotaCierre {
+  fecha: string;
+  por: string;
 }
 
 /** El contrato: lo que se firmó antes de mover una piedra. Los precios pactados son los de los hitos. */
@@ -139,6 +227,14 @@ export interface Obra {
   contratista: string;
   contratistaName: string;
   interventor: string;
+  /** Quién firma los folios por el contratista y quién los revisa por la interventoría. */
+  residente: string;
+  residenteInterventoria: string;
+  /** Quién le hace seguimiento al contrato por la entidad. */
+  supervisor: string;
+  /** Dónde queda la obra. */
+  direccion: string;
+  lugar: { lat: number; lng: number };
   /** La junta de acción comunal del barrio de la obra: confirma cada parte con su código. */
   junta: string;
   /** El valor del contrato, en millones. */
@@ -156,6 +252,8 @@ export interface Obra {
   juntas: Record<string, Junta>;
   actas: Acta[];
   facturas: FacturaObra[];
+  /** Las anotaciones de la interventoría y de la supervisión en los datos de ejemplo. */
+  notas: Nota[];
 }
 
 /** Lo que se hace en la demo sobre las obras de ejemplo. */
@@ -167,6 +265,10 @@ export interface ObrasDemo {
   facturas: FacturaObra[];
   /** Lo que dijo la junta en la demo, por `obra:hito`. Lo guardado antes de las juntas no lo trae. */
   juntas?: Record<string, Junta>;
+  /** Anotaciones nuevas, y las respuestas y cierres de cualquier anotación, por su id. */
+  notas?: Nota[];
+  respuestas?: Record<string, NotaRespuesta>;
+  cierres?: Record<string, NotaCierre>;
 }
 
-export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [], juntas: {} };
+export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [], juntas: {}, notas: [], respuestas: {}, cierres: {} };

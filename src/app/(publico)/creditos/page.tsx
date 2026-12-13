@@ -12,7 +12,7 @@ export default function Page() {
     <div className={container}>
       <PageIntro
         title="Créditos de las fotos"
-        lead="Todas las fotos son reales y vienen de Wikimedia Commons con licencia libre. Ninguna es de las emergencias de la demo: muestran ayuda humanitaria parecida."
+        lead="Todas las fotos son reales y vienen de Wikimedia Commons con licencia libre. Ninguna es de las emergencias de la demo: muestran ayuda humanitaria y obras parecidas."
       />
       <ul className={rows}>
         {Object.entries(FOTOS).map(([id, info]) => (

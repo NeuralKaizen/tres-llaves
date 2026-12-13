@@ -40,7 +40,8 @@ export function menuDe(account: Account, nit: string | undefined, view: Vista): 
               href: "/compras/obras",
               label: "Obras",
               sub: [
-                { href: "/compras/obras", label: "En qué va", exact: true },
+                { href: "/compras/obras", label: "Seguimiento", exact: true },
+                { href: "/compras/obras/bitacora", label: "Bitácora día a día" },
                 { href: "/compras/obras/expediente", label: "Expediente" },
               ],
             },
@@ -88,7 +89,7 @@ export function menuDe(account: Account, nit: string | undefined, view: Vista): 
       // Quien construye una obra ve primero su obra; las compras de suministros, solo si además vende.
       ...(obra
         ? [
-            { href: "/proveedor/obra", label: "Reportar", exact: true },
+            { href: "/proveedor/obra", label: "Bitácora", exact: true },
             { href: "/proveedor/obra/facturas", label: "Actas y facturas" },
             { href: "/proveedor/obra/expediente", label: "Expediente" },
           ]
@@ -99,7 +100,7 @@ export function menuDe(account: Account, nit: string | undefined, view: Vista): 
   }
 
   return [
-    { href: "/interventoria", label: "Por confirmar", exact: true },
+    { href: "/interventoria", label: "Mi visita", exact: true },
     { href: "/interventoria/actas", label: "Actas" },
     { href: "/interventoria/obra", label: "La obra" },
     { href: "/interventoria/expediente", label: "Expediente" },
