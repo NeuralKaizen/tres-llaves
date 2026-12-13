@@ -12,12 +12,12 @@ const DOORS = [
     text: "Elige una necesidad concreta de un municipio. Tu aporte entra a la caja con un código para que sigas en qué se gasta.",
   },
   {
-    href: "/entrar?cuenta=empresa-nueva&siguiente=/proveedor/empresa",
+    href: "/portal?registro",
     title: "Vende a la emergencia",
     text: "Inscribe tu empresa y postúlate a las convocatorias abiertas. Tu tope depende de cuándo te inscribas.",
   },
   {
-    href: "/entrar",
+    href: "/portal",
     title: "¿Coordinas o compras?",
     text: "Entra a tu panel para fijar topes, publicar compras, firmar cupos y decidir los pagos frenados.",
   },

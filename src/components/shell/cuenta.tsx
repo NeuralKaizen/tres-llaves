@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Menu, MenuItem } from "@/components/base/menu";
 import { PERFILES, perfilDe } from "@/lib/cuentas";
+import { ROLES_PORTAL, findCuenta } from "@/lib/portal/cuentas";
 import { signOut } from "@/lib/demo";
 import { useSession } from "@/lib/flujos";
 import { button } from "@/lib/ui";
@@ -29,12 +30,15 @@ export function Cuenta({ dark = false }: { dark?: boolean }) {
   const name = findProvider(demo, nit)?.name ?? account?.name ?? "";
   if (!account) {
     return (
-      <Link href="/entrar" className={button({ variant: dark ? "light" : "primary", size: "sm" })}>
+      <Link href="/portal" className={button({ variant: dark ? "light" : "primary", size: "sm" })}>
         Entrar
       </Link>
     );
   }
   const role = PERFILES[perfilDe(account)];
+  // Las cuentas que ya tienen portal vuelven a él; coordinación e interventoría siguen en los paneles
+  const portal = findCuenta(account.id);
+  const home = portal ? ROLES_PORTAL[portal.rol].home : role.home;
   return (
     <Menu
       align="right"
@@ -56,7 +60,7 @@ export function Cuenta({ dark = false }: { dark?: boolean }) {
           <MenuItem
             onClick={() => {
               close();
-              router.push(role.home);
+              router.push(home);
             }}
           >
             <span>
@@ -67,7 +71,7 @@ export function Cuenta({ dark = false }: { dark?: boolean }) {
           <MenuItem
             onClick={() => {
               close();
-              router.push("/entrar");
+              router.push(portal ? "/portal" : "/entrar");
             }}
           >
             <span className="block text-[15px] font-semibold">Entrar con otra cuenta</span>
