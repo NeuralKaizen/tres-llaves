@@ -5,17 +5,18 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { KeyMark } from "@/components/base/llaves";
-import { SubTabs, Tabs } from "@/components/base/tabs";
+import { SubTabs } from "@/components/base/tabs";
+import { Barra } from "@/components/portal/barra";
+import { menuDelPanel, quienEnElPanel } from "@/components/portal/menu-paneles";
 import { ACCOUNTS, ROLES, type Account, type Role } from "@/lib/cuentas";
 import { EMERGENCIAS, type Emergencia, type EmergenciaId } from "@/lib/datos";
-import { setEmergencia } from "@/lib/demo";
 import { menuDe, pestanaDe } from "@/lib/menus";
 import { useSession, useVista } from "@/lib/flujos";
+import { buscarPorCorreo, todos } from "@/lib/portal/acceso";
 import { button, container, lead, pageTitle } from "@/lib/ui";
 import type { Vista } from "@/lib/vista";
 
 import { Cuenta } from "./cuenta";
-import { EmergenciaPicker } from "./emergencia-band";
 import { anotarVuelta } from "./volver";
 
 export interface PanelContextValue {
@@ -39,7 +40,7 @@ const noop = () => () => {};
 /** Verdadero solo en el navegador, después de hidratar: evita mostrar "Entra" un instante a quien ya entró. */
 export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
-function Inner({ account, nit, emergenciaId, children }: { account: Account; nit: string | undefined; emergenciaId: EmergenciaId; children: ReactNode }) {
+function Inner({ account, nit, persona, emergenciaId, children }: { account: Account; nit: string | undefined; persona: string; emergenciaId: EmergenciaId; children: ReactNode }) {
   const view = useVista(emergenciaId);
   // El menú sale de la cuenta: qué papel tiene y qué tiene hoy en esta emergencia.
   const tabs = menuDe(account, nit, view);
@@ -57,29 +58,15 @@ function Inner({ account, nit, emergenciaId, children }: { account: Account; nit
   const options = EMERGENCIAS.filter((emergencia) => account.emergencias.includes(emergencia.id));
   return (
     <PanelContext.Provider value={{ account, nit, emergencia: view.emergencia, view }}>
-      <header className="sticky top-0 z-40 bg-noche text-white">
-        <div className={`${container} flex h-[72px] items-center gap-2 sm:gap-4`}>
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Tres Llaves, inicio">
-            <KeyMark className="size-9" light />
-          </Link>
-          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-white/15 sm:block" />
-          {/* En el celular el nombre de la emergencia se corta con puntos suspensivos en vez de partirse en cuatro renglones */}
-          <div className="flex min-w-0 flex-1">
-            <EmergenciaPicker dark current={view.emergencia} options={options} onPick={(next) => setEmergencia(next.id)} />
-          </div>
-          <Link href={`/emergencias/${view.emergencia.id}`} className="hidden shrink-0 text-[14px] font-medium text-white/65 transition-colors hover:text-white md:block">
-            Ver la página pública
-          </Link>
-          <Cuenta dark />
-        </div>
-        <div className={`${container} pb-3`}>
-          <Tabs items={tabs} dark />
-        </div>
-      </header>
-      <main className={`${container} pb-24`}>
-        <SubTabs items={tabs} className="pt-8" />
-        {children}
-      </main>
+      {/* La misma barra del portal: un solo diseño para todos los perfiles. */}
+      <Barra quien={quienEnElPanel(account, nit, persona)} menu={menuDelPanel(account, nit, view)} emergencia={view.emergencia} options={options} />
+      {/* Las franjas de color llegan hasta el borde, pero no pasan por debajo de la barra. */}
+      <div className="overflow-x-clip lg:ml-[280px]">
+        <main className="mx-auto w-full max-w-[1320px] px-4 pb-28 sm:px-6 lg:px-10 lg:pb-16">
+          <SubTabs items={tabs} className="pt-6 lg:hidden" />
+          {children}
+        </main>
+      </div>
     </PanelContext.Provider>
   );
 }
@@ -132,7 +119,7 @@ export function PanelShell({ role, children }: { role: Role; children: ReactNode
 
   return (
     <div className="min-h-svh bg-papel">
-      <Inner account={account} nit={nit} emergenciaId={emergenciaId}>
+      <Inner account={account} nit={nit} persona={buscarPorCorreo(todos(demo.usuarios), demo.session?.usuario)?.nombre ?? account.name} emergenciaId={emergenciaId}>
         {children}
       </Inner>
     </div>
