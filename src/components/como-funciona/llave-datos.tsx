@@ -3,6 +3,7 @@
 import { useInView } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Foto } from "@/components/base/foto";
 import { StateIcon } from "@/components/base/llaves";
 import { useDemo } from "@/lib/demo";
 import { dateShort, money, number, pesos } from "@/lib/llaves";
@@ -87,8 +88,17 @@ export function LlaveDatos() {
         ))}
       </div>
 
-      <div ref={marco} className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
-        <article aria-label={`Factura ${factura.number}`} className="rounded-[6px] bg-white p-8 shadow-[0_30px_60px_-40px_rgba(23,33,31,0.45)]">
+      {/* La factura sobre la mesa donde se revisa: una foto real de dos personas revisando la lista entre cajas */}
+      <div
+        ref={marco}
+        className="relative isolate mt-10 grid items-start gap-10 overflow-hidden rounded-[36px] bg-noche p-6 pb-12 md:p-10 md:pb-14 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:gap-12 lg:p-14 lg:pb-16"
+      >
+        <Foto id="oficina" sizes="(min-width: 1280px) 1280px, 100vw" className="-z-10" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
+        <article
+          aria-label={`Factura ${factura.number}`}
+          className="rounded-[6px] bg-white p-8 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)] lg:-rotate-[1.5deg]"
+        >
           <div className={`-mx-3 rounded-xl px-3 py-2 transition-[background-color,box-shadow] duration-300 ${parte("emisor")}`}>
             <p className="text-[13px] text-niebla">Factura electrónica de venta</p>
             <p className="mt-1 font-display text-[20px] leading-tight font-semibold tracking-[-0.02em] text-tinta">{provider?.name}</p>
@@ -121,8 +131,8 @@ export function LlaveDatos() {
           </div>
         </article>
 
-        <div>
-          <ol className="divide-y divide-linea border-y border-linea" aria-live="polite">
+        <div className="rounded-[28px] bg-white p-6 md:p-8">
+          <ol className="divide-y divide-linea" aria-live="polite">
             {revisiones.map((item, index) => {
               const hecha = index < paso;
               return (
@@ -136,7 +146,7 @@ export function LlaveDatos() {
               );
             })}
           </ol>
-          <div className={`mt-8 flex items-start gap-4 transition-opacity duration-300 ${terminado ? "opacity-100" : "opacity-0"}`} aria-hidden={!terminado}>
+          <div className={`mt-2 flex items-start gap-4 border-t border-linea pt-6 transition-opacity duration-300 ${terminado ? "opacity-100" : "opacity-0"}`} aria-hidden={!terminado}>
             <StateIcon state={veredicto} className="size-11" />
             <div>
               <p className="font-display text-[26px] leading-tight font-semibold tracking-[-0.03em] text-tinta">

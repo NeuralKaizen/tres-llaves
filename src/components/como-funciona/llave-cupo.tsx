@@ -63,6 +63,7 @@ export function LlaveCupo() {
       id="llave-cupo"
       tono="blanco"
       nombre="Cupo"
+      foto="albergue"
       quien="La gira quien compra, con la firma del ordenador del gasto"
       texto="Cada rubro recibe su porcentaje de todo lo que comprometieron los actores. Cuando entra o sale plata, los topes se recalculan solos, nunca por debajo de lo ya asignado, y el rubro que se llena no admite más compras. Mueve la caja o el reparto y mira si la compra pasa."
     >
