@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Campo } from "@/components/participa/entrar";
 import { Logo } from "@/components/shell/logo";
+import { findAccount, ROLES } from "@/lib/cuentas";
 import { actorName } from "@/lib/datos";
 import { guardarUsuario, nowIso, signIn, signOut, useDemo } from "@/lib/demo";
 import { easeSalida } from "@/lib/motion";
@@ -23,17 +24,24 @@ import { button, container } from "@/lib/ui";
 const seguro = (value: string | null) => (value && value.startsWith("/portal/") && !value.startsWith("//") ? value : null);
 
 /** A dónde cae cada persona: la portada del portal de su papel. */
-export const inicioDe = (usuario: Usuario) => ROLES_PORTAL[findCuenta(usuario.cuenta)?.rol ?? "proveedor"].home;
+export function inicioDe(usuario: Usuario) {
+  const cuenta = findCuenta(usuario.cuenta);
+  if (cuenta) return ROLES_PORTAL[cuenta.rol].home;
+  // El contratista de obra, la interventoría y la coordinación caen en su panel.
+  const account = findAccount(usuario.cuenta);
+  return account ? (account.home ?? ROLES[account.role].home) : ROLES_PORTAL.proveedor.home;
+}
 
 /** La sesión de una persona: su cuenta, su correo y, si es proveedor, el NIT de su empresa. */
 export const sesionDe = (usuario: Usuario) => ({ account: usuario.cuenta, usuario: usuario.correo, ...(usuario.nit ? { nit: usuario.nit } : {}) });
 
 /** Cómo consigue cuenta cada frente, en el orden en que llegan a una compra. */
-const FRENTES: { perfil: Perfil; como: string }[] = [
+const FRENTES: { perfil: Perfil | "obra"; como: string }[] = [
   { perfil: "compra", como: "Te invita tu entidad. Publicas lo que falta y eliges la oferta." },
   { perfil: "ordenador", como: "Te invita tu entidad. Firmas las órdenes, nunca la de una oferta que elegiste." },
   { perfil: "financiador", como: "Tres Llaves crea la cuenta cuando se firma el convenio. Delegas el cupo." },
   { perfil: "proveedor", como: "Te registras tú, con el NIT de tu empresa. Facturas lo que entregaste." },
+  { perfil: "obra", como: "El contratista firma el folio de cada día, la interventoría mide en el sitio y la coordinación decide lo frenado." },
 ];
 
 type Modo = "entrar" | "registro";
@@ -48,7 +56,7 @@ export function EntrarPortal() {
 
   const [modo, setModo] = useState<Modo>(params.has("registro") ? "registro" : "entrar");
   const [entrando, setEntrando] = useState<Usuario | null>(null);
-  const [abierto, setAbierto] = useState<Perfil | null>("compra");
+  const [abierto, setAbierto] = useState<Perfil | "obra" | null>("compra");
   // El acceso rápido escribe en el formulario de entrar: por eso sus campos viven aquí.
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -168,7 +176,7 @@ export function EntrarPortal() {
                 index={index}
                 usuarios={usuarios.filter((usuario) => {
                   const cuenta = findCuenta(usuario.cuenta);
-                  return cuenta && perfilDe(cuenta) === frente.perfil;
+                  return cuenta ? perfilDe(cuenta) === frente.perfil : frente.perfil === "obra";
                 })}
                 abierto={abierto === frente.perfil}
                 onAbrir={() => setAbierto(abierto === frente.perfil ? null : frente.perfil)}
@@ -362,7 +370,7 @@ function Frente({
   entrando,
   onUsar,
 }: {
-  perfil: Perfil;
+  perfil: Perfil | "obra";
   como: string;
   index: number;
   usuarios: Usuario[];
@@ -381,7 +389,7 @@ function Frente({
               abierto ? "text-tinta" : "text-tinta/30 group-hover:text-tinta"
             }`}
           >
-            {PERFILES_PORTAL[perfil].name}
+            {perfil === "obra" ? "Obra y coordinación" : PERFILES_PORTAL[perfil].name}
           </span>
           <span className="mt-2 block max-w-[34rem] text-[15px] leading-snug text-niebla">{como}</span>
         </span>
@@ -420,7 +428,7 @@ function Frente({
                     >
                       <span className="min-w-0">
                         <span className="block text-[17px] font-semibold text-tinta">{usuario.nombre}</span>
-                        <span className="mt-0.5 block text-[14px] leading-snug text-niebla">{cuenta ? nombreEntidad(cuenta, actorName) : null}</span>
+                        <span className="mt-0.5 block text-[14px] leading-snug text-niebla">{cuenta ? nombreEntidad(cuenta, actorName) : (findAccount(usuario.cuenta)?.name ?? null)}</span>
                       </span>
                       <span className="flex items-center gap-4">
                         <span className="num hidden text-[13px] text-niebla xl:block">{usuario.correo}</span>

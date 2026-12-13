@@ -70,6 +70,10 @@ export const USUARIOS_DEMO: Usuario[] = [
   persona("empresas", "Felipe Córdoba"),
   persona("rio-sipi", "Carlos Perea", { nit: "900.000.101-1" }),
   persona("drogueria-andagueda", "Paola Cuesta", { nit: "900.000.103-3" }),
+  // La obra y la coordinación: sus paneles viven fuera de /portal, con la misma barra.
+  persona("constructora-san-juan", "Yuliana Mosquera Rentería", { nit: "900.000.120-9" }),
+  persona("interventoria-obra", "Darío Palacios Córdoba"),
+  persona("coordinacion", "Coordinación de la emergencia"),
 ];
 
 /** La huella de una contraseña. Lleva el correo para que dos personas con la misma contraseña no tengan la misma huella. */

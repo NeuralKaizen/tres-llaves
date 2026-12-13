@@ -18,6 +18,7 @@ import { sameNit } from "@/lib/proveedor/inscripcion";
 import type { Vista } from "@/lib/vista";
 
 import { Barra } from "./barra";
+import { obraEnElMenu } from "./menu-paneles";
 import { cuentaDe, seccionesDe } from "./secciones";
 
 export interface PortalValue {
@@ -113,11 +114,15 @@ function Dentro({
       convocatorias: cuenta.rol === "ejecutor" ? convocatoriasDe(view, cuenta).length : 0,
     };
   }, [view, cuenta, nit]);
-  const menu = seccionesDe(cuenta).map((seccion) => ({
-    ...seccion,
-    conteo: seccion.conteo ? conteos[seccion.conteo] : undefined,
-    toca: seccion.conteo === "pendiente",
-  }));
+  const menu = [
+    ...seccionesDe(cuenta).map((seccion) => ({
+      ...seccion,
+      conteo: seccion.conteo ? conteos[seccion.conteo] : undefined,
+      toca: seccion.conteo === "pendiente",
+    })),
+    // La obra de la cuenta, si tiene: su seguimiento, su bitácora y su expediente.
+    ...obraEnElMenu(cuenta.id, nit, view),
+  ];
   const perfil = PERFILES_PORTAL[perfilDe(cuenta)];
   // La persona y, debajo, su papel. La entidad está en Configuración.
   const quien = {
