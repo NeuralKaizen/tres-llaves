@@ -23,9 +23,11 @@ import {
 } from "@/lib/coordinacion";
 import { dateLong, dateShort, dateTiny, money, number, RUBRO_NAMES } from "@/lib/llaves";
 import { button, card, chip, rows } from "@/lib/ui";
+import { useObras } from "@/lib/obras/flujo";
 import type { Vista } from "@/lib/vista";
 
 import { Mesa } from "./decidir";
+import { obrasConAlertas, ObrasHoy } from "./obras";
 import { AlDia, Capitulo, LogDot, RubroTile, SeeAll, SoloLectura, useAvisos, type Tono } from "./partes";
 
 const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1 ? one : many}`;
@@ -43,11 +45,14 @@ function HoyActiva() {
   const convocatorias = sinCupo(view);
   const nadie = sinComprador(view);
   const libre = Math.max(view.totales.comprometido - view.totales.asignado, 0);
+  const obras = useObras(emergencia.id);
+  const obrasAlerta = obrasConAlertas(obras);
 
   const pendientes = [
     frenados.length ? `${plural(frenados.length, "pago frenado espera", "pagos frenados esperan")} tu decisión` : "",
     convocatorias.length ? plural(convocatorias.length, "convocatoria no cabe en su rubro", "convocatorias no caben en su rubro") : "",
     nadie.length ? `${plural(nadie.length, "necesidad no tiene", "necesidades no tienen")} quien ${nadie.length === 1 ? "la" : "las"} compre` : "",
+    obrasAlerta ? plural(obrasAlerta, "obra tiene alertas", "obras tienen alertas") : "",
   ].filter(Boolean);
   const lead = pendientes.length
     ? `${joinY(pendientes)}.`
@@ -56,6 +61,7 @@ function HoyActiva() {
     frenados.length || avisos.items.length ? "" : "Ningún pago frenado espera tu decisión",
     convocatorias.length ? "" : "Todas las convocatorias abiertas caben en su rubro",
     nadie.length ? "" : "Cada necesidad del territorio tiene quien la compre o una convocatoria abierta",
+    obras.length > 0 && obrasAlerta === 0 ? (obras.length === 1 ? "La obra de reconstrucción va sin alertas" : "Las obras de reconstrucción van sin alertas") : "",
   ].filter(Boolean);
   const showMesa = frenados.length > 0 || avisos.items.length > 0;
   const sobre = view.rubros.filter((rubro) => rubro.over > 0);
@@ -63,7 +69,7 @@ function HoyActiva() {
   const blockedRubros = [...new Set(blockedNeeds.map((necesidad) => necesidad.rubro))];
 
   // Cada capítulo tiene su fondo; lo último va en papel salvo que sea lo único que hay.
-  const ultimoTono: Tono = showMesa || convocatorias.length || nadie.length ? "papel" : "blanco";
+  const ultimoTono: Tono = showMesa || convocatorias.length || nadie.length || obras.length ? "papel" : "blanco";
 
   return (
     <div>
@@ -175,6 +181,8 @@ function HoyActiva() {
           {nadie.length > 5 ? <p className="mt-5 text-[15px] text-niebla">Y {plural(nadie.length - 5, "necesidad más", "necesidades más")} en el territorio.</p> : null}
         </Capitulo>
       ) : null}
+
+      <ObrasHoy obras={obras} tono="piedra" />
 
       <Ultimo view={view} tono={ultimoTono} />
     </div>

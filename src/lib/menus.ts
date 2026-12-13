@@ -1,6 +1,6 @@
 import type { TabItem } from "@/components/base/tabs";
 import type { Account } from "@/lib/cuentas";
-import { obraDelContratista, obrasDeLaEntidad } from "@/lib/obras/datos";
+import { obraDelContratista, obrasDe, obrasDeLaEntidad } from "@/lib/obras/datos";
 import type { Vista } from "@/lib/vista";
 
 /**
@@ -27,6 +27,7 @@ export function menuDe(account: Account, nit: string | undefined, view: Vista): 
           { href: "/coordinacion/giros", label: "Giros sellados" },
         ],
       },
+      ...(obrasDe(view.emergencia.id).length > 0 ? [{ href: "/coordinacion/obras", label: "Obras" }] : []),
       { href: "/coordinacion/proveedores", label: "Proveedores" },
       { href: "/coordinacion/bitacora", label: "Bitácora" },
     ];
