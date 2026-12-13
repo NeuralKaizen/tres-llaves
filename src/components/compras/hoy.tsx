@@ -2,6 +2,7 @@
 
 import { PageIntro } from "@/components/base/seccion";
 import { PagoFila } from "@/components/emergencia/pago-fila";
+import { ObraHoyEntidad } from "@/components/obra/hoy";
 import { usePanel } from "@/components/shell/panel-shell";
 import { ACCOUNTS } from "@/lib/cuentas";
 import {
@@ -78,6 +79,8 @@ function BandejaFirmas() {
           </ul>
         </Capitulo>
       ) : null}
+
+      <ObraHoyEntidad tone="piedra" />
 
       <Capitulo
         tone="white"
@@ -203,6 +206,8 @@ function HoyDeCompras() {
           </ul>
         </Capitulo>
       ) : null}
+
+      <ObraHoyEntidad />
 
       {!closed && falta.length > 0 ? (
         <Capitulo

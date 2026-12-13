@@ -17,8 +17,8 @@ import { button } from "@/lib/ui";
 import { Expediente } from "./expediente";
 import { Alertas, Avance, Hitos, Ruta } from "./partes";
 
-/** La obra que contrató esta entidad en la emergencia que está viendo. */
-export function ObraEntidad() {
+/** La obra que contrató esta entidad en la emergencia que está viendo: en qué va, o su expediente. */
+export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expediente" }) {
   const { account, emergencia } = usePanel();
   const vista = useObra(obrasDeLaEntidad(account.actor, emergencia.id)[0]?.id);
 
@@ -34,6 +34,18 @@ export function ObraEntidad() {
   }
 
   const { obra } = vista;
+
+  if (seccion === "expediente") {
+    return (
+      <>
+        <PageIntro title="El expediente del contrato" lead={`${obra.title}, contrato ${obra.contrato.numero}. Todo lo que se firmó antes de empezar y lo que la obra va dejando. Abre cada documento para ver qué dice.`} />
+        <div className="border-t border-linea py-14 lg:py-16">
+          <Expediente vista={vista} />
+        </div>
+      </>
+    );
+  }
+
   const esperan = vista.hitos.filter((hito) => hito.estado === "por-acta" || hito.estado === "por-factura" || hito.estado === "frenado");
 
   return (
@@ -81,9 +93,12 @@ export function ObraEntidad() {
         <Ruta vista={vista} yo="contratante" />
       </Capitulo>
 
-      <Capitulo tone="white" id="expediente" title="El expediente del contrato" lead="Todo lo que se firmó antes de empezar y lo que la obra va dejando. Abre cada documento para ver qué dice.">
-        <Expediente vista={vista} />
-      </Capitulo>
+      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-linea py-12">
+        <p className="max-w-[40rem] text-[16px] leading-relaxed text-niebla">El contrato, el presupuesto, el acta de inicio, las actas parciales y las facturas están en el expediente.</p>
+        <Link href="/compras/obras/expediente" className={button({ variant: "secondary" })}>
+          Abrir el expediente del contrato
+        </Link>
+      </div>
     </>
   );
 }

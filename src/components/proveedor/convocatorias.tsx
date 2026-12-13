@@ -167,7 +167,7 @@ function Postularse({ convocatoria, provider, nit, view }: { convocatoria: Convo
               </Link>
             }
           >
-            Si te postulaste, en Mis postulaciones ves a quién se la asignaron y a qué precio.
+            Si te postulaste, en Mis ofertas ves a quién se la asignaron y a qué precio.
           </Empty>
         </Franja>
       </div>
@@ -233,7 +233,7 @@ function Postularse({ convocatoria, provider, nit, view }: { convocatoria: Convo
                       {pesos(unitPrice)} por {unidad}, {number(qty)} {convocatoria.unit}, entrega en {days} días: {money(amount)}.
                     </p>
                     <p className="mt-2 text-[15px] leading-snug text-niebla">
-                      {convocatoria.buyerName} la ve junto a las demás y decide antes del {dateShort(convocatoria.closes)}. En Mis postulaciones ves si te la asignan.
+                      {convocatoria.buyerName} la ve junto a las demás y decide antes del {dateShort(convocatoria.closes)}. En Mis ofertas ves si te la asignan.
                     </p>
                   </div>
                 </div>

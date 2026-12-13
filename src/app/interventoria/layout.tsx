@@ -1,11 +1,6 @@
 import { PanelShell } from "@/components/shell/panel-shell";
 
-const TABS = [{ href: "/interventoria", label: "Por confirmar", exact: true }];
-
+// El menú de este panel se arma en src/lib/menus.ts, según la cuenta que entró.
 export default function InterventoriaLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <PanelShell role="interventoria" tabs={TABS}>
-      {children}
-    </PanelShell>
-  );
+  return <PanelShell role="interventoria">{children}</PanelShell>;
 }

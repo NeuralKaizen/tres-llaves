@@ -11,10 +11,10 @@ import { usePanel } from "@/components/shell/panel-shell";
 import { bolsaDe, enEstado, esperaFirma, ESTADOS, isEstado, misPagos, type Estado } from "@/lib/compras";
 import { money } from "@/lib/llaves";
 import { easeSalida } from "@/lib/motion";
-import { pill, rows } from "@/lib/ui";
+import { button, pill, rows } from "@/lib/ui";
 import type { Pago } from "@/lib/vista";
 
-import { Capitulo, Firmas, Franja, MiPagoFila, MiPagoFilaHead, SoloLectura, useFirmados } from "./partes";
+import { Capitulo, Franja, MiPagoFila, MiPagoFilaHead, SoloLectura } from "./partes";
 
 /** El estado principal de un pago, para pintarlo en la tira y filtrarlo al tocarlo. */
 function estadoDe(pago: Pago): Exclude<Estado, "todos"> {
@@ -82,7 +82,6 @@ export function MisPagos() {
   const bolsa = bolsaDe(view, actor);
   const pagos = [...misPagos(view, actor)].sort((a, b) => (pagoDate(b) ?? "").localeCompare(pagoDate(a) ?? "") || b.entrega.folio.localeCompare(a.entrega.folio));
   const firma = pagos.filter(esperaFirma);
-  const [signed, onSigned] = useFirmados();
   const filters = ESTADOS.map((item) => ({ ...item, count: pagos.filter((pago) => enEstado(pago, item.id)).length })).filter(
     (item) => item.id === "todos" || item.count > 0 || item.id === estado,
   );
@@ -115,15 +114,15 @@ export function MisPagos() {
         </Franja>
       ) : null}
 
-      {!closed && (firma.length > 0 || signed.length > 0) ? (
-        <Capitulo
-          tone="noche"
-          id="firma"
-          title={account.firma ? (firma.length > 0 ? "Falta tu firma" : "Firmaste") : firma.length > 0 ? "Esperan la firma del ordenador del gasto" : "Firmados"}
-          lead={account.firma ? "Sin tu firma no gira la llave de Cupo y el pago no sale." : "Quien asigna no aprueba: el cupo lo firma otra cuenta de tu entidad."}
-        >
-          <Firmas pagos={firma} signed={signed} onSigned={onSigned} />
-        </Capitulo>
+      {!closed && firma.length > 0 ? (
+        <div className="mb-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[20px] bg-maiz-50 px-6 py-5">
+          <p className="max-w-[44rem] text-[16px] leading-snug text-tinta">
+            {firma.length === 1 ? "Un pago espera" : `${firma.length} pagos esperan`} {account.firma ? "tu firma" : "la firma del ordenador del gasto"}. Sin esa firma no gira la llave de Cupo y el pago no sale.
+          </p>
+          <Link href="/compras#firma" className={button({ size: "sm" })}>
+            {account.firma ? "Ir a firmar" : "Verlos en Hoy"}
+          </Link>
+        </div>
       ) : null}
 
       <Capitulo

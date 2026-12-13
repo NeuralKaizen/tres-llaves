@@ -1,18 +1,6 @@
 import { PanelShell } from "@/components/shell/panel-shell";
 
-const TABS = [
-  { href: "/proveedor", label: "Hoy", exact: true },
-  { href: "/proveedor/convocatorias", label: "Convocatorias" },
-  { href: "/proveedor/postulaciones", label: "Mis postulaciones" },
-  { href: "/proveedor/entregas", label: "Entregas y facturas" },
-  { href: "/proveedor/obra", label: "Bitácora de obra" },
-  { href: "/proveedor/empresa", label: "Mi empresa" },
-];
-
+// El menú de este panel se arma en src/lib/menus.ts, según la cuenta que entró.
 export default function ProveedorLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <PanelShell role="proveedor" tabs={TABS}>
-      {children}
-    </PanelShell>
-  );
+  return <PanelShell role="proveedor">{children}</PanelShell>;
 }

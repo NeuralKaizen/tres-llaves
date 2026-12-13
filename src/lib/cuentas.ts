@@ -143,7 +143,6 @@ export const ACCOUNTS: Account[] = [
     id: "constructora-san-juan",
     role: "proveedor",
     nit: "900.000.120-9",
-    home: "/proveedor/obra",
     name: "Constructora del San Juan S.A.S.",
     detail: "Reconstruye el puesto de salud de Nóvita. Reporta cada día el avance de la obra",
     emergencias: ["terremoto-2026"],
