@@ -338,7 +338,7 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
 
   const alertas: Alerta[] = [];
   if (racha >= SIN_REPORTE_AVISO) {
-    alertas.push({ id: "racha", tone: "alerta", titulo: `${racha} días seguidos sin reporte`, detalle: "El contratista no ha dicho qué se hizo en la obra. Sin reporte no hay avance que confirmar ni acta que aprobar." });
+    alertas.push({ id: "racha", tone: "alerta", titulo: `${racha} días hábiles seguidos sin folio`, detalle: "El contratista no ha firmado el folio de esos días. Sin folio no hay avance que medir ni acta que aprobar, y esos días ya no se pueden llenar." });
   }
   for (const hito of hitos.filter((item) => item.estado === "frenado")) {
     alertas.push({

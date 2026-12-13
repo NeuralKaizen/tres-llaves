@@ -23,6 +23,12 @@ export function useObra(id: string | undefined): ObraVista | undefined {
   }, [id, obras]);
 }
 
+/** Todas las obras de una emergencia, calculadas: lo que ve quien coordina, que no contrata ni mide ninguna. */
+export function useObras(emergencia: string): ObraVista[] {
+  const { obras } = useDemo();
+  return useMemo(() => OBRAS.filter((obra) => obra.emergencia === emergencia).map((obra) => vistaObra(obra, obras, HOY)), [emergencia, obras]);
+}
+
 const log = (obra: Obra, who: string, what: string) => ({ emergencia: obra.emergencia, at: nowIso(), who, what });
 
 /** El reporte del día. Uno por día: el de hoy reemplaza al que hubiera. */
