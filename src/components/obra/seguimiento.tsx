@@ -271,7 +271,7 @@ export function Notas({ vista, rol, who, soloAbiertas = false }: { vista: ObraVi
               <p className="text-[16.5px] leading-snug text-tinta">{nota.texto}</p>
               <p className="mt-1.5 text-[13.5px] leading-snug text-niebla">
                 {nota.por}
-                {nota.folio ? `, sobre el folio ${folioNumero(nota.folio)}` : ""}. Para responder antes del {dateShort(nota.plazo)}.
+                {nota.folio ? `, sobre el folio ${folioNumero(nota.folio)}` : ""}. {nota.para === "interventoria" ? "Responde la interventoría" : "Responde el contratista"} antes del {dateShort(nota.plazo)}.
               </p>
               {nota.respuesta ? (
                 <p className="mt-4 rounded-[16px] bg-papel px-5 py-4 text-[15px] leading-snug text-tinta">
@@ -282,7 +282,7 @@ export function Notas({ vista, rol, who, soloAbiertas = false }: { vista: ObraVi
                   </span>
                 </p>
               ) : null}
-              {rol === "contratista" && !nota.respuesta ? <Responder vista={vista} nota={nota} who={who} /> : null}
+              {rol === (nota.para ?? "contratista") && !nota.respuesta ? <Responder vista={vista} nota={nota} who={who} /> : null}
               {nota.estado === "respondida" && rol === nota.de ? (
                 <button type="button" onClick={() => cerrarNota(vista.obra, nota.id, who)} className={`${button({ variant: "go", size: "sm" })} mt-4`}>
                   Aceptar la respuesta y cerrar
@@ -302,10 +302,38 @@ const PLAZOS = [
   { dias: 8, label: "8 días" },
 ];
 
-/** El formulario con que la interventoría o la supervisión dejan una anotación para el contratista. */
-export function Anotar({ vista, de, who, reporte, placeholder, onListo }: { vista: ObraVista; de: "interventoria" | "supervision"; who: string; reporte?: string; placeholder?: string; onListo?: () => void }) {
+const DESTINOS = [
+  { id: "contratista", label: "El contratista", quien: "el contratista" },
+  { id: "interventoria", label: "La interventoría", quien: "la interventoría" },
+] as const;
+
+const opcion = (on: boolean) => `h-9 rounded-full px-3.5 text-[13.5px] font-medium ${on ? "bg-tinta text-white" : "bg-white text-tinta ring-1 ring-inset ring-linea hover:ring-humo"}`;
+
+/**
+ * El formulario con que la interventoría o la supervisión dejan una anotación. La interventoría le escribe al
+ * contratista; la supervisión de la entidad elige (`destinos`) si requiere al contratista o a la interventoría.
+ */
+export function Anotar({
+  vista,
+  de,
+  who,
+  reporte,
+  placeholder,
+  destinos = false,
+  onListo,
+}: {
+  vista: ObraVista;
+  de: "interventoria" | "supervision";
+  who: string;
+  reporte?: string;
+  placeholder?: string;
+  destinos?: boolean;
+  onListo?: () => void;
+}) {
   const [texto, setTexto] = useState("");
   const [dias, setDias] = useState(5);
+  const [para, setPara] = useState<"contratista" | "interventoria">("contratista");
+  const destino = DESTINOS.find((item) => item.id === para) ?? DESTINOS[0];
   const id = `anotar-${reporte ?? de}`;
   return (
     <form
@@ -313,22 +341,39 @@ export function Anotar({ vista, de, who, reporte, placeholder, onListo }: { vist
       onSubmit={(event) => {
         event.preventDefault();
         if (texto.trim().length < 15) return;
-        anotar(vista.obra, { de, por: who, texto: texto.trim(), plazo: addDays(vista.hoy, dias), ...(reporte ? { reporte } : {}) });
+        anotar(vista.obra, { de, por: who, texto: texto.trim(), plazo: addDays(vista.hoy, dias), ...(para === "interventoria" ? { para } : {}), ...(reporte ? { reporte } : {}) });
         setTexto("");
         onListo?.();
       }}
     >
+      {destinos ? (
+        <div role="group" aria-label="A quién requieres" className="flex flex-wrap items-center gap-2">
+          <span className="text-[14px] text-niebla">Para</span>
+          {DESTINOS.map((item) => (
+            <button key={item.id} type="button" aria-pressed={para === item.id} onClick={() => setPara(item.id)} className={opcion(para === item.id)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div>
         <label htmlFor={id} className={fieldLabel}>
-          Qué tiene que responder el contratista
+          Qué tiene que responder {destino.quien}
         </label>
-        <textarea id={id} value={texto} onChange={(event) => setTexto(event.target.value)} rows={2} placeholder={placeholder ?? "Entregar el certificado de calidad del acero antes de fundir columnas"} className={`${field} h-auto py-3 leading-relaxed`} />
+        <textarea
+          id={id}
+          value={texto}
+          onChange={(event) => setTexto(event.target.value)}
+          rows={2}
+          placeholder={para === "interventoria" ? "Medir en el sitio los folios que esperan revisión y dejar el resultado en la bitácora" : (placeholder ?? "Entregar el certificado de calidad del acero antes de fundir columnas")}
+          className={`${field} h-auto py-3 leading-relaxed`}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div role="group" aria-label="Plazo para responder" className="flex flex-wrap items-center gap-2">
           <span className="text-[14px] text-niebla">Plazo</span>
           {PLAZOS.map((plazo) => (
-            <button key={plazo.dias} type="button" aria-pressed={dias === plazo.dias} onClick={() => setDias(plazo.dias)} className={`h-9 rounded-full px-3.5 text-[13.5px] font-medium ${dias === plazo.dias ? "bg-tinta text-white" : "bg-white text-tinta ring-1 ring-inset ring-linea hover:ring-humo"}`}>
+            <button key={plazo.dias} type="button" aria-pressed={dias === plazo.dias} onClick={() => setDias(plazo.dias)} className={opcion(dias === plazo.dias)}>
               {plazo.label}
             </button>
           ))}
@@ -337,7 +382,7 @@ export function Anotar({ vista, de, who, reporte, placeholder, onListo }: { vist
           Dejar la anotación
         </button>
       </div>
-      <p className="text-[13.5px] text-niebla">Queda en la bitácora con tu nombre y la fecha. No se borra: el contratista la responde y tú la cierras. Vence el {dateLong(addDays(vista.hoy, dias))}.</p>
+      <p className="text-[13.5px] text-niebla">Queda en la bitácora con tu nombre y la fecha. No se borra: {destino.quien} la responde y tú la cierras. Vence el {dateLong(addDays(vista.hoy, dias))}.</p>
     </form>
   );
 }

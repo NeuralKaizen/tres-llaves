@@ -378,7 +378,7 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
       id: `nota-${nota.id}`,
       tone: "alerta",
       titulo: `Una anotación de la ${nota.de === "interventoria" ? "interventoría" : "supervisión"} lleva ${nota.vencida === 1 ? "un día vencida" : `${nota.vencida} días vencida`} sin respuesta`,
-      detalle: `«${nota.texto}» El contratista tenía hasta el ${dateShort(nota.plazo)} para responder.`,
+      detalle: `«${nota.texto}» ${nota.para === "interventoria" ? "La interventoría" : "El contratista"} tenía hasta el ${dateShort(nota.plazo)} para responder.`,
     });
   }
   if (indicadores.esperaMax >= REVISION_AVISO) {

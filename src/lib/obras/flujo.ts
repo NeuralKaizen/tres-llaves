@@ -172,17 +172,18 @@ export function confirmarJunta(obra: Obra, hitoId: string, estado: Junta["estado
  * La interventoría o la supervisión de la entidad deja una anotación en la bitácora: algo que el contratista tiene
  * que responder antes de `plazo`. No se borra: se responde y se cierra.
  */
-export function anotar(obra: Obra, nota: Pick<Nota, "de" | "por" | "texto" | "plazo" | "reporte">) {
+export function anotar(obra: Obra, nota: Pick<Nota, "de" | "para" | "por" | "texto" | "plazo" | "reporte">) {
   const nueva: Nota = { ...nota, id: `${obra.id}-nota-${Date.now().toString(36)}`, obra: obra.id, fecha: HOY };
   const quien = nota.de === "interventoria" ? "la interventoría" : "la supervisión";
+  const destino = nota.para === "interventoria" ? "la interventoría" : "el contratista";
   update((current) => ({
     ...current,
     obras: { ...current.obras, notas: [...(current.obras.notas ?? []), nueva] },
-    log: [log(obra, nota.por, `Dejó una anotación de ${quien} en la bitácora de la obra ${obra.folio}, para responder antes del ${dateShort(nota.plazo)}: ${nota.texto}`), ...current.log],
+    log: [log(obra, nota.por, `Dejó una anotación de ${quien} para ${destino} en la bitácora de la obra ${obra.folio}, para responder antes del ${dateShort(nota.plazo)}: ${nota.texto}`), ...current.log],
   }));
 }
 
-/** El contratista responde una anotación. Queda esperando a que quien la escribió la cierre. */
+/** Quien recibió la anotación la responde. Queda esperando a que quien la escribió la cierre. */
 export function responderNota(obra: Obra, id: string, texto: string, por: string) {
   update((current) => ({
     ...current,

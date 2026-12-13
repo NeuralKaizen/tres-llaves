@@ -124,11 +124,13 @@ export interface Nota {
   /** El día en que se escribió, AAAA-MM-DD. */
   fecha: string;
   de: "interventoria" | "supervision";
+  /** A quién le toca responder. Sin este campo, al contratista. La supervisión también puede requerir a la interventoría. */
+  para?: "contratista" | "interventoria";
   por: string;
   texto: string;
   /** El folio del que habla, si habla de uno. */
   reporte?: string;
-  /** Hasta cuándo tiene el contratista para responder, AAAA-MM-DD. */
+  /** Hasta cuándo tiene para responder quien la recibe, AAAA-MM-DD. */
   plazo: string;
   respuesta?: NotaRespuesta;
   cierre?: NotaCierre;

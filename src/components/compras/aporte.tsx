@@ -11,6 +11,8 @@ import { actorName } from "@/lib/datos";
 import { useDemo } from "@/lib/demo";
 import { dateLong, dateShort, money, percent, pesos, rubroName, type RubroId } from "@/lib/llaves";
 import { easeSalida } from "@/lib/motion";
+import { obrasDeLaEntidad } from "@/lib/obras/datos";
+import { useObra } from "@/lib/obras/flujo";
 import { blockTitle, dot, pill, rows } from "@/lib/ui";
 
 import { Capitulo, LinkButton, SaldoBar, SoloLectura } from "./partes";
@@ -71,6 +73,7 @@ export function MiAporte() {
   const actor = account.actor ?? "";
   const closed = emergencia.status === "cerrada";
   const bolsa = bolsaDe(view, actor);
+  const obra = useObra(obrasDeLaEntidad(account.actor, emergencia.id)[0]?.id);
   const own = view.aportes.filter((aporte) => aporte.actor === actor);
   const entrusted = view.aportes.filter((aporte) => aporte.via === actor);
   const donations = entrusted.some((aporte) => aporte.actor === "personas")
@@ -197,6 +200,22 @@ export function MiAporte() {
         </div>
         {pagos.length === 0 ? <p className="text-[16px] text-niebla">Todavía no has asignado nada en esta emergencia.</p> : <Barras items={por === "rubro" ? porRubro : porMunicipio} />}
       </Capitulo>
+
+      {obra ? (
+        <Capitulo
+          tone="piedra"
+          id="obra"
+          title="Tu contrato de obra va aparte"
+          lead={`El contrato de obra ${obra.obra.contrato.numero} tiene su propio registro presupuestal, del ${dateLong(obra.obra.contrato.registro)}: sus ${money(obra.obra.valor)} quedaron separados y no salen de tu saldo para comprar.`}
+          action={<LinkButton href="/compras/obras/expediente">Ver el expediente del contrato</LinkButton>}
+        >
+          <div className="grid gap-8 sm:grid-cols-3">
+            <Cifra size="md" tone="ok" label="Pagado por hitos" value={obra.giradoValor} note={`${Math.round(obra.girado)} % del contrato, con acta aprobada y factura igual al acta`} />
+            <Cifra size="md" label="Falta por pagar" value={obra.obra.valor - obra.giradoValor} note="Sale hito por hito, nunca antes de la obra" />
+            <Cifra size="md" label="Valor del contrato" value={obra.obra.valor} note={`${obra.obra.title}, ${Math.round(obra.comprobado)} % comprobado en el sitio`} />
+          </div>
+        </Capitulo>
+      ) : null}
 
       <Capitulo
         id="queda"

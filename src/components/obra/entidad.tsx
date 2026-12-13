@@ -150,8 +150,8 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "bitacora
         title="Requerimientos y anotaciones"
         lead={
           vista.notasAbiertas.length
-            ? `${vista.notasAbiertas.length === 1 ? "Hay una anotación abierta" : `Hay ${vista.notasAbiertas.length} anotaciones abiertas`}. Como supervisión del contrato puedes dejar las tuyas: quedan en la bitácora con plazo.`
-            : "No hay anotaciones abiertas. Como supervisión del contrato puedes dejar las tuyas: quedan en la bitácora con plazo."
+            ? `${vista.notasAbiertas.length === 1 ? "Hay una anotación abierta" : `Hay ${vista.notasAbiertas.length} anotaciones abiertas`}. Como supervisión del contrato puedes requerir al contratista o a la interventoría: queda en la bitácora con plazo.`
+            : "No hay anotaciones abiertas. Como supervisión del contrato puedes requerir al contratista o a la interventoría: queda en la bitácora con plazo."
         }
       >
         {vista.notasAbiertas.length > 0 ? (
@@ -162,6 +162,7 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "bitacora
         <Anotar
           vista={vista}
           de="supervision"
+          destinos
           who={vista.obra.supervisor}
           placeholder={vista.racha >= 2 ? `Explicar por qué no hay folios desde el ${dateShort(ultimo?.fecha ?? vista.hoy)} y ponerse al día con la bitácora` : "Presentar el plan para recuperar el atraso frente al programa"}
         />
