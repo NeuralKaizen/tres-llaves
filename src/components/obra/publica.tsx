@@ -12,9 +12,11 @@ import { dateLong, money, when } from "@/lib/llaves";
 import { obrasDe } from "@/lib/obras/datos";
 import { observar, useObra } from "@/lib/obras/flujo";
 import type { Obra } from "@/lib/obras/tipos";
-import { button, container, field, rows } from "@/lib/ui";
+import { button, container, field } from "@/lib/ui";
 
-import { Alertas, Avance, Dias, Hitos, ReporteFila, Ruta } from "./partes";
+import { DiaADia } from "./folio";
+import { Alertas, Avance, Hitos, Ruta } from "./partes";
+import { CurvaAvance, FichaObra } from "./seguimiento";
 
 const MIN_OBSERVACION = 15;
 
@@ -51,7 +53,6 @@ function Observar({ obra }: { obra: Obra }) {
 /** La obra de reconstrucción de una emergencia, a la vista de cualquiera. */
 export function ObraPublica({ id }: { id: EmergenciaId }) {
   const vista = useObra(obrasDe(id)[0]?.id);
-  const [todos, setTodos] = useState(false);
 
   if (!vista) {
     return (
@@ -65,7 +66,6 @@ export function ObraPublica({ id }: { id: EmergenciaId }) {
   }
 
   const { obra } = vista;
-  const reportes = todos ? vista.reportes : vista.reportes.slice(0, 8);
   const hechos = vista.hitos.filter((hito) => hito.estado === "girado").length;
 
   return (
@@ -92,14 +92,19 @@ export function ObraPublica({ id }: { id: EmergenciaId }) {
         </PageIntro>
       </div>
 
+      <Capitulo id="esencial" tone="blanco" title="Lo esencial, de un vistazo" lead="Cuánta plata se ha invertido, cuánto va la obra, si va a tiempo y cómo se veía en la última jornada. Todo sale de la bitácora que el contratista firma cada día y la interventoría mide en el sitio.">
+        <FichaObra vista={vista} enlace={false} />
+      </Capitulo>
+
       <Capitulo
         id="avance"
         tone="noche"
         title="La plata no va adelante de la obra"
         lead={`Se han girado ${money(vista.giradoValor)} por ${hechos === 1 ? "el hito" : `los ${hechos} hitos`} que tienen acta aprobada por la interventoría y factura igual al acta. Ni un peso por obra sin comprobar.`}
       >
-        <div className="max-w-[52rem]">
+        <div className="grid gap-x-16 gap-y-14 lg:grid-cols-2">
           <Avance vista={vista} dark />
+          <CurvaAvance vista={vista} dark />
         </div>
       </Capitulo>
 
@@ -117,18 +122,8 @@ export function ObraPublica({ id }: { id: EmergenciaId }) {
         <Ruta vista={vista} />
       </Capitulo>
 
-      <Capitulo id="dias" tone="piedra" title="Día por día" lead={`Un cuadro por cada día desde que empezó la obra. Van ${vista.sinReporte} días hábiles sin reporte.`}>
-        <Dias vista={vista} />
-        <ul className={`${rows} mt-12`}>
-          {reportes.map((reporte) => (
-            <ReporteFila key={reporte.id} reporte={reporte} />
-          ))}
-        </ul>
-        {vista.reportes.length > reportes.length ? (
-          <button type="button" onClick={() => setTodos(true)} className={`${button({ variant: "secondary" })} mt-8`}>
-            Ver los {vista.reportes.length} reportes
-          </button>
-        ) : null}
+      <Capitulo id="dias" tone="piedra" title="La bitácora, día por día" lead={`Un cuadro por cada día desde que empezó la obra. Van ${vista.sinReporte} días hábiles sin folio. Toca un día para ver qué se hizo y cómo se veía.`}>
+        <DiaADia vista={vista} nivel="publico" />
       </Capitulo>
 
       <div className={HASTA_EL_PIE}>
@@ -149,7 +144,8 @@ export function ObraPublica({ id }: { id: EmergenciaId }) {
               )}
               <p className="mt-8 text-[13.5px] leading-relaxed text-niebla">
                 Esta obra es un ejemplo, como el resto de los datos de la demo: el contrato, el contratista, la interventoría, los reportes, las actas y las facturas son inventados. Sus pagos todavía no entran a
-                la caja de la emergencia, y los reportes de ejemplo no traen fotos: las que se suban desde el panel del contratista sí se ven aquí.
+                la caja de la emergencia. Las fotos de ejemplo son reales y de licencia libre, pero de otras obras; las que se suban desde el panel del contratista sí son de quien las sube. Aquí no se muestran
+                los nombres de los trabajadores ni el detalle de un incidente.
               </p>
             </div>
           </div>

@@ -9,16 +9,18 @@ import { Cifra } from "@/components/base/cifra";
 import { Empty, PageIntro } from "@/components/base/seccion";
 import { Capitulo } from "@/components/compras/partes";
 import { usePanel } from "@/components/shell/panel-shell";
-import { money } from "@/lib/llaves";
+import { dateLong, dateShort, money } from "@/lib/llaves";
 import { obrasDeLaEntidad } from "@/lib/obras/datos";
 import { useObra } from "@/lib/obras/flujo";
 import { button } from "@/lib/ui";
 
 import { Expediente } from "./expediente";
+import { DiaADia, Folio } from "./folio";
 import { Alertas, Avance, CodigosJunta, Hitos, Ruta } from "./partes";
+import { Anotar, Cronograma, CurvaAvance, Indicadores, Notas } from "./seguimiento";
 
 /** La obra que contrató esta entidad en la emergencia que está viendo: en qué va, o su expediente. */
-export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expediente" }) {
+export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "bitacora" | "expediente" }) {
   const { account, emergencia } = usePanel();
   const vista = useObra(obrasDeLaEntidad(account.actor, emergencia.id)[0]?.id);
 
@@ -46,7 +48,39 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expedien
     );
   }
 
+  if (seccion === "bitacora") {
+    const ultimos = vista.reportes.slice(0, 3);
+    return (
+      <>
+        <PageIntro
+          title="La bitácora, día a día"
+          lead={`${obra.title}. Cada día hábil tiene un folio firmado por el residente de obra, ${obra.residente}, y medido en el sitio por la interventoría. Lo que no está aquí, no pasó.`}
+          aside={
+            <div className="grid grid-cols-2 gap-8 lg:w-[26rem]">
+              <Cifra size="md" label="Folios firmados" value={vista.reportes.length} format={(value) => String(Math.round(value))} note={`${vista.indicadores.fotos} fotos`} />
+              <Cifra size="md" tone={vista.racha >= 2 ? "alerta" : undefined} label="Días hábiles sin folio" value={vista.sinReporte} format={(value) => String(Math.round(value))} note={vista.racha > 0 ? `${vista.racha} seguidos hasta ayer` : vista.sinReporte > 0 ? "Ya no se pueden llenar" : "Ninguno hasta hoy"} />
+            </div>
+          }
+        />
+        <Capitulo tone="piedra" id="dias" title="Hojea la bitácora" lead="Toca un día para abrir su folio: qué se hizo, cuánto, con quién, el tiempo, la seguridad, las fotos y qué midió la interventoría.">
+          <DiaADia vista={vista} />
+        </Capitulo>
+        <Capitulo tone="white" id="ultimos" title="Los últimos tres folios" lead="Tal como los firmó el residente. La huella de cada uno se encadena con la del anterior: un folio viejo no se puede cambiar sin que se note.">
+          <div className="grid gap-8">
+            {ultimos.map((reporte) => (
+              <Folio key={reporte.id} reporte={reporte} />
+            ))}
+          </div>
+        </Capitulo>
+        <Capitulo id="anotaciones" title="Anotaciones de la interventoría y de la supervisión" lead="Lo que se le ha pedido al contratista, lo que respondió y cuándo se cerró.">
+          <Notas vista={vista} rol="supervision" who={vista.obra.supervisor} />
+        </Capitulo>
+      </>
+    );
+  }
+
   const esperan = vista.hitos.filter((hito) => hito.estado === "por-acta" || hito.estado === "por-factura" || hito.estado === "frenado");
+  const ultimo = vista.reportes[0];
 
   return (
     <>
@@ -72,6 +106,66 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expedien
           <CodigosJunta vista={vista} />
         </Capitulo>
       ) : null}
+
+      <Capitulo
+        tone="piedra"
+        id="curva"
+        title="La obra contra el programa"
+        lead={`Según el programa pactado, hoy debía ir en ${Math.round(vista.programado)} %. La interventoría ha medido ${Math.round(vista.comprobado)} % y has pagado ${vista.girado} %: la plata no va adelante de la obra.`}
+        action={
+          <Link href="/compras/obras/bitacora" className={button({ size: "sm" })}>
+            Abrir la bitácora día a día
+          </Link>
+        }
+      >
+        <div className="grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <CurvaAvance vista={vista} />
+          <Indicadores vista={vista} />
+        </div>
+      </Capitulo>
+
+      {ultimo ? (
+        <Capitulo
+          tone="white"
+          id="ultimo"
+          title="El último folio de la bitácora"
+          lead={vista.racha > 0 ? `Es del ${dateLong(ultimo.fecha)}: desde entonces van ${vista.racha} días hábiles sin folio.` : "Lo último que firmó el residente de obra."}
+          action={
+            <Link href="/compras/obras/bitacora" className={button({ variant: "secondary", size: "sm" })}>
+              Ver todos los días
+            </Link>
+          }
+        >
+          <Folio reporte={ultimo} />
+        </Capitulo>
+      ) : null}
+
+      <Capitulo id="cronograma" title="El cronograma" lead="Cada hito con el tramo pactado y el tramo en que se hizo de verdad.">
+        <Cronograma vista={vista} />
+      </Capitulo>
+
+      <Capitulo
+        tone="white"
+        id="anotaciones"
+        title="Requerimientos y anotaciones"
+        lead={
+          vista.notasAbiertas.length
+            ? `${vista.notasAbiertas.length === 1 ? "Hay una anotación abierta" : `Hay ${vista.notasAbiertas.length} anotaciones abiertas`}. Como supervisión del contrato puedes dejar las tuyas: quedan en la bitácora con plazo.`
+            : "No hay anotaciones abiertas. Como supervisión del contrato puedes dejar las tuyas: quedan en la bitácora con plazo."
+        }
+      >
+        {vista.notasAbiertas.length > 0 ? (
+          <div className="mb-12">
+            <Notas vista={vista} rol="supervision" who={vista.obra.supervisor} soloAbiertas />
+          </div>
+        ) : null}
+        <Anotar
+          vista={vista}
+          de="supervision"
+          who={vista.obra.supervisor}
+          placeholder={vista.racha >= 2 ? `Explicar por qué no hay folios desde el ${dateShort(ultimo?.fecha ?? vista.hoy)} y ponerse al día con la bitácora` : "Presentar el plan para recuperar el atraso frente al programa"}
+        />
+      </Capitulo>
 
       <Capitulo
         tone="piedra"

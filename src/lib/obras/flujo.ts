@@ -12,7 +12,7 @@ import { dateShort, money, pesos } from "@/lib/llaves";
 
 import { igualAlActa, vistaObra, type HitoVista, type ObraVista } from "./calculo";
 import { OBRAS } from "./datos";
-import type { Acta, FacturaObra, Junta, Obra, ObrasDemo, Reporte, Revision } from "./tipos";
+import type { Acta, FacturaObra, Junta, Nota, Obra, ObrasDemo, Reporte, Revision } from "./tipos";
 
 /** La obra con todo calculado, al día con lo que se hizo en la demo. */
 export function useObra(id: string | undefined): ObraVista | undefined {
@@ -42,10 +42,16 @@ export function reportar(obra: Obra, reporte: Reporte, who: string) {
  * Lo que encontró la interventoría en el sitio. Confirmar no saca plata: si con esto un hito queda completo, lo
  * que sigue es su acta parcial. Devuelve los hitos que quedaron listos para acta.
  */
-export function revisar(obra: Obra, reportes: string[], estado: Revision["estado"], por: string, nota?: string): HitoVista[] {
+export function revisar(obra: Obra, reportes: string[], estado: Revision["estado"], por: string, nota?: string, medido?: number): HitoVista[] {
   const antes = vistaObra(obra, readDemo().obras, HOY);
   const revision: Revision = { estado, por, fecha: HOY, ...(nota ? { nota } : {}) };
-  const nuevas = Object.fromEntries(reportes.map((id) => [id, revision]));
+  // La cantidad medida solo aplica cuando se revisa un folio a la vez; en bloque se recibe lo reportado.
+  const nuevas = Object.fromEntries(
+    reportes.map((id) => {
+      const reportado = antes.reportes.find((item) => item.id === id)?.cantidad ?? 0;
+      return [id, estado === "confirmado" ? { ...revision, cantidad: reportes.length === 1 && medido !== undefined ? Math.min(medido, reportado) : reportado } : revision];
+    }),
+  );
   const despues = vistaObra(obra, { ...readDemo().obras, revisiones: { ...readDemo().obras.revisiones, ...nuevas } }, HOY);
   const listos = despues.hitos.filter((hito) => hito.estado === "por-junta" && antes.hitos.find((item) => item.id === hito.id)?.estado !== "por-junta");
   const cuantos = reportes.length === 1 ? "un reporte" : `${reportes.length} reportes`;
@@ -54,7 +60,7 @@ export function revisar(obra: Obra, reportes: string[], estado: Revision["estado
       obra,
       por,
       estado === "confirmado"
-        ? `Confirmó en el sitio ${cuantos} de la obra ${obra.folio}: el avance comprobado pasó de ${Math.round(antes.comprobado)} % a ${Math.round(despues.comprobado)} %`
+        ? `Midió y confirmó en el sitio ${cuantos} de la obra ${obra.folio}${nota ? ` (${nota})` : ""}: el avance comprobado pasó de ${Math.round(antes.comprobado)} % a ${Math.round(despues.comprobado)} %`
         : `Dijo que ${cuantos} de la obra ${obra.folio} no coincide con lo que encontró${nota ? `: ${nota}` : ""}. No cuenta como avance`,
     ),
     ...listos.map((hito) =>
@@ -154,6 +160,38 @@ export function confirmarJunta(obra: Obra, hitoId: string, estado: Junta["estado
     log: [log(obra, obra.junta, what), ...current.log],
   }));
   return true;
+}
+
+/**
+ * La interventoría o la supervisión de la entidad deja una anotación en la bitácora: algo que el contratista tiene
+ * que responder antes de `plazo`. No se borra: se responde y se cierra.
+ */
+export function anotar(obra: Obra, nota: Pick<Nota, "de" | "por" | "texto" | "plazo" | "reporte">) {
+  const nueva: Nota = { ...nota, id: `${obra.id}-nota-${Date.now().toString(36)}`, obra: obra.id, fecha: HOY };
+  const quien = nota.de === "interventoria" ? "la interventoría" : "la supervisión";
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, notas: [...(current.obras.notas ?? []), nueva] },
+    log: [log(obra, nota.por, `Dejó una anotación de ${quien} en la bitácora de la obra ${obra.folio}, para responder antes del ${dateShort(nota.plazo)}: ${nota.texto}`), ...current.log],
+  }));
+}
+
+/** El contratista responde una anotación. Queda esperando a que quien la escribió la cierre. */
+export function responderNota(obra: Obra, id: string, texto: string, por: string) {
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, respuestas: { ...(current.obras.respuestas ?? {}), [id]: { texto, fecha: HOY, por } } },
+    log: [log(obra, por, `Respondió una anotación en la bitácora de la obra ${obra.folio}: ${texto}`), ...current.log],
+  }));
+}
+
+/** Quien escribió la anotación acepta la respuesta y la cierra. */
+export function cerrarNota(obra: Obra, id: string, por: string) {
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, cierres: { ...(current.obras.cierres ?? {}), [id]: { fecha: HOY, por } } },
+    log: [log(obra, por, `Aceptó la respuesta y cerró una anotación de la bitácora de la obra ${obra.folio}`), ...current.log],
+  }));
 }
 
 /** Alguien de la comunidad, sin cuenta, dice que algo no coincide con lo que ve. */
