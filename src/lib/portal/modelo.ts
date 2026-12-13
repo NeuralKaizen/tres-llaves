@@ -172,7 +172,7 @@ export function pendientesDe(view: Vista, cuenta: Cuenta, nit: string | undefine
         tuyo: true,
         titulo: "Inscribe tu empresa",
         detalle: "Con el NIT, el RUT y el representante legal. Al terminar ves con qué tope quedas y ya te puedes postular",
-        href: "/portal/proveedor/cuenta",
+        href: "/proveedor/empresa?siguiente=/portal/proveedor",
         accion: "Inscribirme",
         tone: "neutral",
       },

@@ -266,7 +266,7 @@ function Vender() {
               tone="neutral"
               title="Primero inscribe tu empresa"
               sub="Con el NIT, el RUT y el representante legal. Después te puedes postular."
-              onClick={() => router.push("/portal/proveedor/cuenta")}
+              onClick={() => router.push("/proveedor/empresa?siguiente=/portal/proveedor")}
               right={<span className="text-[13.5px] font-medium text-tinta">Inscribirme</span>}
             />
           </Tarjeta>

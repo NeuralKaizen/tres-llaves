@@ -4,23 +4,28 @@
 // de cada sección. El folio abierto es la capa de más arriba.
 
 import { MotionConfig, motion } from "motion/react";
-import { usePathname } from "next/navigation";
-import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
 import { useHydrated } from "@/components/shell/panel-shell";
-import { actorName, EMERGENCIAS } from "@/lib/datos";
+import { EMERGENCIAS } from "@/lib/datos";
 import { useDemo } from "@/lib/demo";
 import { useVista } from "@/lib/flujos";
-import { findCuenta, PERFILES_PORTAL, perfilDe, type Cuenta, type Rol } from "@/lib/portal/cuentas";
+import { buscarPorCorreo, todos, type Usuario } from "@/lib/portal/acceso";
+import { findCuenta, PERFILES_PORTAL, perfilDe, ROLES_PORTAL, type Cuenta, type Rol } from "@/lib/portal/cuentas";
 import { convocatoriasDe, pagosDe, pendientesDe } from "@/lib/portal/modelo";
+import { sameNit } from "@/lib/proveedor/inscripcion";
 import type { Vista } from "@/lib/vista";
 
 import { Barra } from "./barra";
-import { EntrarPortal } from "./entrar";
 import { cuentaDe, seccionesDe } from "./secciones";
 
 export interface PortalValue {
   cuenta: Cuenta;
+  /** La persona que entró. */
+  usuario: Usuario;
+  /** El NIT con que se registró la empresa, inscrita o no. */
+  nitRegistrado: string | undefined;
   /** El NIT del proveedor, si ya se inscribió. */
   nit: string | undefined;
   view: Vista;
@@ -77,10 +82,28 @@ export function Contenido({ cerrada, children }: { cerrada: boolean; children: R
   );
 }
 
-function Dentro({ cuenta, nit, emergenciaId, children }: { cuenta: Cuenta; nit: string | undefined; emergenciaId: Cuenta["emergencias"][number]; children: ReactNode }) {
+function Dentro({
+  cuenta,
+  usuario,
+  nitRegistrado,
+  emergenciaId,
+  children,
+}: {
+  cuenta: Cuenta;
+  usuario: Usuario;
+  nitRegistrado: string | undefined;
+  emergenciaId: Cuenta["emergencias"][number];
+  children: ReactNode;
+}) {
   const view = useVista(emergenciaId);
   const options = EMERGENCIAS.filter((emergencia) => cuenta.emergencias.includes(emergencia.id));
-  const value = useMemo<PortalValue>(() => ({ cuenta, nit, view, cerrada: view.emergencia.status !== "activa" }), [cuenta, nit, view]);
+  // Una empresa que se registró pero no se ha inscrito todavía no vende: el portal la trata como sin inscribir.
+  const empresa = nitRegistrado ? view.providers.find((provider) => sameNit(provider.nit, nitRegistrado)) : undefined;
+  const nit = empresa?.nit;
+  const value = useMemo<PortalValue>(
+    () => ({ cuenta, usuario, nitRegistrado, nit, view, cerrada: view.emergencia.status !== "activa" }),
+    [cuenta, usuario, nitRegistrado, nit, view],
+  );
   const conteos = useMemo(() => {
     const pagos = pagosDe(view, cuenta, nit);
     return {
@@ -96,9 +119,16 @@ function Dentro({ cuenta, nit, emergenciaId, children }: { cuenta: Cuenta; nit: 
     toca: seccion.conteo === "pendiente",
   }));
   const perfil = PERFILES_PORTAL[perfilDe(cuenta)];
-  // El ordenador del gasto se nombra por su papel y debajo su entidad; los demás, al revés.
-  const firma = cuenta.firma && cuenta.actor;
-  const quien = { name: firma ? perfil.name : cuenta.name, papel: firma ? actorName(cuenta.actor ?? "") : perfil.name, llave: perfil.llave, llaveQue: perfil.llaveQue, config: cuentaDe(cuenta.rol), cambiar: "/portal", salida: "/portal" };
+  // La persona y, debajo, su papel. La entidad está en Configuración.
+  const quien = {
+    name: usuario.nombre,
+    papel: perfil.name,
+    llave: perfil.llave,
+    llaveQue: perfil.llaveQue,
+    config: cuentaDe(cuenta.rol),
+    cambiar: "/portal",
+    salida: "/portal",
+  };
   return (
     <PortalContext.Provider value={value}>
       <Barra quien={quien} menu={menu} emergencia={view.emergencia} options={options} />
@@ -107,29 +137,49 @@ function Dentro({ cuenta, nit, emergenciaId, children }: { cuenta: Cuenta; nit: 
   );
 }
 
-/** El portal de un papel. Si nadie entró, o entró con otro papel, muestra las cuentas de ese papel. */
+/**
+ * La persona de la sesión. Si la sesión viene de `/entrar` (los paneles), trae la cuenta pero no el correo: es la
+ * persona de ejemplo de esa cuenta o, en una empresa, la que registró su NIT.
+ */
+function personaDe(usuarios: Usuario[], cuenta: Cuenta, correo: string | undefined, nit: string | undefined): Usuario {
+  return (
+    buscarPorCorreo(usuarios, correo) ??
+    usuarios.find((usuario) => usuario.cuenta === cuenta.id && (!nit || (usuario.nit && sameNit(usuario.nit, nit)))) ?? {
+      correo: "",
+      nombre: cuenta.name,
+      cuenta: cuenta.id,
+      ...(nit ? { nit } : {}),
+      desde: "",
+    }
+  );
+}
+
+/**
+ * El portal de un papel. Sin sesión, manda a entrar y vuelve aquí; con la sesión de otro papel, manda a la portada
+ * del portal de esa persona.
+ */
 export function PortalShell({ rol, children }: { rol: Rol; children: ReactNode }) {
   const hydrated = useHydrated();
   const demo = useDemo();
-
-  if (!hydrated) return <div className="min-h-svh bg-papel" />;
-
+  const router = useRouter();
+  const pathname = usePathname();
   const cuenta = findCuenta(demo.session?.account);
-  if (!cuenta || cuenta.rol !== rol) {
-    return (
-      <div className="min-h-svh bg-papel">
-        <EntrarPortal solo={rol} actual={cuenta} />
-      </div>
-    );
-  }
+  const destino = !hydrated ? null : !cuenta ? `/portal?siguiente=${encodeURIComponent(pathname)}` : cuenta.rol !== rol ? ROLES_PORTAL[cuenta.rol].home : null;
 
-  const nit = demo.session?.nit ?? cuenta.nit;
+  useEffect(() => {
+    if (destino) router.replace(destino);
+  }, [destino, router]);
+
+  if (!hydrated || !cuenta || destino) return <div className="min-h-svh bg-papel" />;
+
+  const nitRegistrado = demo.session?.nit ?? cuenta.nit;
+  const usuario = personaDe(todos(demo.usuarios), cuenta, demo.session?.usuario, nitRegistrado);
   const emergenciaId = cuenta.emergencias.includes(demo.emergencia) ? demo.emergencia : cuenta.emergencias[0];
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-svh bg-papel">
-        <Dentro cuenta={cuenta} nit={nit} emergenciaId={emergenciaId}>
+        <Dentro cuenta={cuenta} usuario={usuario} nitRegistrado={nitRegistrado} emergenciaId={emergenciaId}>
           {children}
         </Dentro>
       </div>

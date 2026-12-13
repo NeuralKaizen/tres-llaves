@@ -202,7 +202,7 @@ export function Entrar() {
 }
 
 /** Un campo con su etiqueta y su error. */
-function Campo({ id, label, aside, error, ...input }: { id: string; label: string; aside?: ReactNode; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({ id, label, aside, error, ...input }: { id: string; label: string; aside?: ReactNode; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
       <div className="flex items-baseline justify-between">

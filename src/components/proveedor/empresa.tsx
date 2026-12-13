@@ -10,7 +10,7 @@ import { Cifra } from "@/components/base/cifra";
 import { PageIntro } from "@/components/base/seccion";
 import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { EMERGENCIAS, HOY } from "@/lib/datos";
-import { addProvider, signIn } from "@/lib/demo";
+import { addProvider, readDemo, signIn } from "@/lib/demo";
 import { capFor, dateLong, money, RUBRO_IDS, rubroName, type Provider } from "@/lib/llaves";
 import { consultarProveedor, fuente, type Avance } from "@/lib/motor/consulta";
 import { datosDesdeRues, FUENTES } from "@/lib/motor/perfil";
@@ -56,7 +56,10 @@ export function ProveedorEmpresa() {
 export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider) => void; entidad?: string }) {
   const { emergencia, demo, view, nit: sesionNit } = useProveedor();
   const router = useRouter();
-  const siguiente = useSearchParams().get("siguiente");
+  const vuelta = useSearchParams().get("siguiente");
+  // Desde una convocatoria se vuelve a ella; desde el portal, al portal del proveedor.
+  const alPortal = vuelta?.startsWith("/portal/proveedor") ? vuelta : null;
+  const siguiente = alPortal ? null : vuelta;
   const reduce = useReducedMotion();
   // Si la empresa se registró en /entrar con su NIT, el expediente arranca con ese NIT (y, si es una empresa de
   // ejemplo, con todos sus datos). Quien inscribe a otra empresa arranca en blanco.
@@ -177,8 +180,10 @@ export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider
       return;
     }
     addProvider(resultado.provider, emergencia.id);
-    signIn({ account: "empresa-nueva", nit: resultado.provider.nit });
-    if (siguiente?.startsWith("/proveedor")) router.push(siguiente);
+    // Conserva a la persona que entró al portal, si la hay.
+    signIn({ ...readDemo().session, account: "empresa-nueva", nit: resultado.provider.nit });
+    if (alPortal) router.push(alPortal);
+    else if (siguiente?.startsWith("/proveedor")) router.push(siguiente);
     else {
       onSaved(resultado.provider);
       window.scrollTo({ top: 0 });
