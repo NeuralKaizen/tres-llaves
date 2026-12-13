@@ -19,6 +19,11 @@ export interface Hito {
   unitOne?: string;
   /** Cuánto hay que ejecutar para completarlo. */
   qty: number;
+  /**
+   * El código de seis números con que la junta confirma esta parte. En la plataforma real le llega por SMS cuando la
+   * interventoría la confirma completa; en la demo lo ve quien contrata y la interventoría.
+   */
+  codigo?: string;
 }
 
 /** El reporte de un día, escrito por el contratista. */
@@ -74,6 +79,18 @@ export interface Documento {
   tabla?: "presupuesto";
 }
 
+/**
+ * Lo que dijo la junta de acción comunal sobre una parte de la obra, con el código que le llegó. Es la tercera llave
+ * de la obra: sin su confirmación no hay acta parcial ni giro.
+ */
+export interface Junta {
+  estado: "confirmado" | "no-coincide";
+  /** El día, AAAA-MM-DD. */
+  fecha: string;
+  /** Lo que la junta dice que ve, si no coincide. */
+  nota?: string;
+}
+
 /** El acta parcial de obra de un hito: la aprueba la interventoría cuando todo lo del hito está confirmado. */
 export interface Acta {
   id: string;
@@ -122,6 +139,8 @@ export interface Obra {
   contratista: string;
   contratistaName: string;
   interventor: string;
+  /** La junta de acción comunal del barrio de la obra: confirma cada parte con su código. */
+  junta: string;
   /** El valor del contrato, en millones. */
   valor: number;
   contrato: Contrato;
@@ -133,6 +152,8 @@ export interface Obra {
   hitos: Hito[];
   reportes: Reporte[];
   revisiones: Record<string, Revision>;
+  /** Lo que ya dijo la junta en los datos de ejemplo, por hito. */
+  juntas: Record<string, Junta>;
   actas: Acta[];
   facturas: FacturaObra[];
 }
@@ -144,6 +165,8 @@ export interface ObrasDemo {
   observaciones: Observacion[];
   actas: Acta[];
   facturas: FacturaObra[];
+  /** Lo que dijo la junta en la demo, por `obra:hito`. Lo guardado antes de las juntas no lo trae. */
+  juntas?: Record<string, Junta>;
 }
 
-export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [] };
+export const OBRAS_VACIO: ObrasDemo = { reportes: [], revisiones: {}, observaciones: [], actas: [], facturas: [], juntas: {} };

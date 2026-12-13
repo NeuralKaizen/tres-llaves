@@ -5,7 +5,7 @@
 import { addDays, daysBetween, money } from "@/lib/llaves";
 import type { Tone } from "@/lib/ui";
 
-import type { Acta, FacturaObra, Hito, Obra, ObrasDemo, Observacion, Reporte, Revision } from "./tipos";
+import type { Acta, FacturaObra, Hito, Junta, Obra, ObrasDemo, Observacion, Reporte, Revision } from "./tipos";
 
 export type EstadoReporte = "confirmado" | "pendiente" | "no-coincide";
 export type EstadoDia = EstadoReporte | "no-trabajo" | "descanso" | "sin-reporte" | "hoy";
@@ -14,7 +14,8 @@ export type EstadoDia = EstadoReporte | "no-trabajo" | "descanso" | "sin-reporte
  * En qué va un hito, en el orden en que pasa: sin empezar, en obra, completo y confirmado (falta el acta), con
  * acta aprobada (falta la factura), con una factura que no es igual al acta (frenado) y girado.
  */
-export type EstadoHito = "sin-empezar" | "en-obra" | "por-acta" | "por-factura" | "frenado" | "girado";
+/** `por-junta`: completa y confirmada por la interventoría, espera a que la junta confirme con su código. */
+export type EstadoHito = "sin-empezar" | "en-obra" | "por-junta" | "por-acta" | "por-factura" | "frenado" | "girado";
 
 /** Con cuántos puntos de atraso frente al plazo se avisa. */
 export const ATRASO_AVISO = 5;
@@ -41,6 +42,8 @@ export interface HitoVista extends Hito {
   avance: number;
   avanceReportado: number;
   estado: EstadoHito;
+  /** Lo que dijo la junta de esta parte, si ya dijo algo. */
+  junta?: Junta;
   acta?: Acta;
   /** La última factura que presentó el contratista para este hito. */
   factura?: FacturaObra;
@@ -108,6 +111,7 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
     const acta = actas.find((item) => item.hito === hito.id);
     const factura = facturas.filter((item) => item.hito === hito.id).at(-1);
     const pagado = Boolean(acta && factura && igualAlActa(factura, acta));
+    const junta = demo.juntas?.[`${obra.id}:${hito.id}`] ?? obra.juntas[hito.id];
     const estado: EstadoHito = pagado
       ? "girado"
       : acta
@@ -115,7 +119,9 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
           ? "frenado"
           : "por-factura"
         : confirmado >= hito.qty
-          ? "por-acta"
+          ? junta?.estado === "confirmado"
+            ? "por-acta"
+            : "por-junta"
           : suyos.length > 0
             ? "en-obra"
             : "sin-empezar";
@@ -129,6 +135,7 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
       avance: confirmado / hito.qty,
       avanceReportado: (confirmado + pendiente) / hito.qty,
       estado,
+      junta,
       acta,
       factura,
       giradoEl: pagado ? factura?.fecha : undefined,
@@ -175,6 +182,23 @@ export function vistaObra(obra: Obra, demo: ObrasDemo, hoy: string): ObraVista {
       titulo: `La factura ${hito.factura?.numero} no es igual al acta aprobada`,
       detalle: `Cobra ${money(hito.factura?.valor ?? 0)} y el acta parcial ${hito.acta?.numero} de «${hito.name}» es por ${money(hito.acta?.valor ?? 0)}, a los precios pactados. No se gira hasta que llegue una factura igual al acta.`,
     });
+  }
+  for (const hito of hitos.filter((item) => item.estado === "por-junta")) {
+    alertas.push(
+      hito.junta?.estado === "no-coincide"
+        ? {
+            id: `junta-${hito.id}`,
+            tone: "alerta",
+            titulo: `La junta dice que «${hito.name}» no coincide con lo que ve`,
+            detalle: `${hito.junta.nota ? `«${hito.junta.nota}». ` : ""}No hay acta parcial ni giro hasta que la junta confirme. La interventoría tiene que volver a revisarlo.`,
+          }
+        : {
+            id: `junta-${hito.id}`,
+            tone: "espera",
+            titulo: `«${hito.name}» espera a la junta`,
+            detalle: `La interventoría la confirmó completa en el sitio. Falta que la ${obra.junta.replace(/^Junta/, "junta")} confirme con su código: sin eso no hay acta parcial ni giro.`,
+          },
+    );
   }
   if (noCoinciden.length > 0) {
     alertas.push({

@@ -19,7 +19,7 @@ import type { Obra } from "@/lib/obras/tipos";
 import { button, field, rows } from "@/lib/ui";
 
 import { Expediente } from "./expediente";
-import { Alertas, Avance, Dias, Hitos, ReporteFila, Ruta } from "./partes";
+import { Alertas, Avance, CodigosJunta, Dias, Hitos, ReporteFila, Ruta } from "./partes";
 
 function Revisar({ obra, reporte, who, onListos }: { obra: Obra; reporte: ReporteVista; who: string; onListos: (hitos: HitoVista[]) => void }) {
   const [objetando, setObjetando] = useState(false);
@@ -136,7 +136,7 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
           lead={
             porActa.length
               ? `${porActa.length === 1 ? "Un hito está completo y espera" : `${porActa.length} hitos están completos y esperan`} tu acta parcial. Sin ella, ${obra.contratistaName} no puede facturar.`
-              : "No hay actas por aprobar. Un hito llega aquí cuando todo lo suyo está confirmado en el sitio."
+              : "No hay actas por aprobar. Un hito llega aquí cuando todo lo suyo está confirmado en el sitio y la junta del barrio lo confirmó con su código."
           }
         />
         {aprobada ? (
@@ -172,7 +172,13 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
               ))}
             </ul>
           </Capitulo>
-        ) : pendientes.length > 0 ? (
+        ) : null}
+        {vista.hitos.some((hito) => hito.estado === "por-junta") ? (
+          <Capitulo tone="white" id="junta" title="Esperan a la junta" lead="Los confirmaste completos en el sitio. Su acta se aprueba cuando la junta del barrio confirme con su código que los ve hechos.">
+            <CodigosJunta vista={vista} />
+          </Capitulo>
+        ) : null}
+        {porActa.length > 0 ? null : pendientes.length > 0 ? (
           <p className="mb-14 text-[16px] text-niebla">
             Hay {pendientes.length === 1 ? "un reporte" : `${pendientes.length} reportes`} por confirmar en el sitio.{" "}
             <Link href="/interventoria" className="font-medium text-tinta underline decoration-humo underline-offset-4 hover:decoration-tinta">
@@ -199,9 +205,8 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
         <div className="mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[20px] bg-bosque-50 px-6 py-5" role="status">
           <p className="max-w-[46rem] text-[16px] leading-snug text-bosque-800">
             {listos.length > 0
-              ? listos.map((hito) => `Con tu confirmación el hito «${hito.name}» quedó completo.`).join(" ")
-              : `${porActa.length === 1 ? `El hito «${porActa[0].name}» está completo` : `${porActa.length} hitos están completos`} y confirmado en el sitio.`}{" "}
-            Todavía no sale plata: falta que apruebes su acta parcial.
+              ? `${listos.map((hito) => `Con tu confirmación el hito «${hito.name}» quedó completo.`).join(" ")} Todavía no sale plata: ahora la junta del barrio confirma con su código y después apruebas el acta parcial.`
+              : `${porActa.length === 1 ? `El hito «${porActa[0].name}» está completo` : `${porActa.length} hitos están completos`}, confirmado en el sitio y por la junta. Todavía no sale plata: falta que apruebes su acta parcial.`}
           </p>
           <Link href="/interventoria/actas" className={button({ variant: "go", size: "sm" })}>
             Ir a las actas

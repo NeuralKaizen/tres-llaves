@@ -12,7 +12,7 @@ import { dateShort, money, pesos } from "@/lib/llaves";
 
 import { igualAlActa, vistaObra, type HitoVista, type ObraVista } from "./calculo";
 import { OBRAS } from "./datos";
-import type { Acta, FacturaObra, Obra, Reporte, Revision } from "./tipos";
+import type { Acta, FacturaObra, Junta, Obra, ObrasDemo, Reporte, Revision } from "./tipos";
 
 /** La obra con todo calculado, al día con lo que se hizo en la demo. */
 export function useObra(id: string | undefined): ObraVista | undefined {
@@ -47,7 +47,7 @@ export function revisar(obra: Obra, reportes: string[], estado: Revision["estado
   const revision: Revision = { estado, por, fecha: HOY, ...(nota ? { nota } : {}) };
   const nuevas = Object.fromEntries(reportes.map((id) => [id, revision]));
   const despues = vistaObra(obra, { ...readDemo().obras, revisiones: { ...readDemo().obras.revisiones, ...nuevas } }, HOY);
-  const listos = despues.hitos.filter((hito) => hito.estado === "por-acta" && antes.hitos.find((item) => item.id === hito.id)?.estado !== "por-acta");
+  const listos = despues.hitos.filter((hito) => hito.estado === "por-junta" && antes.hitos.find((item) => item.id === hito.id)?.estado !== "por-junta");
   const cuantos = reportes.length === 1 ? "un reporte" : `${reportes.length} reportes`;
   const lineas = [
     log(
@@ -57,7 +57,9 @@ export function revisar(obra: Obra, reportes: string[], estado: Revision["estado
         ? `Confirmó en el sitio ${cuantos} de la obra ${obra.folio}: el avance comprobado pasó de ${Math.round(antes.comprobado)} % a ${Math.round(despues.comprobado)} %`
         : `Dijo que ${cuantos} de la obra ${obra.folio} no coincide con lo que encontró${nota ? `: ${nota}` : ""}. No cuenta como avance`,
     ),
-    ...listos.map((hito) => log(obra, "Tres Llaves", `El hito «${hito.name}» de la obra ${obra.folio} quedó completo y confirmado: falta que la interventoría apruebe su acta parcial`)),
+    ...listos.map((hito) =>
+      log(obra, "Tres Llaves", `El hito «${hito.name}» de la obra ${obra.folio} quedó completo y confirmado por la interventoría: le llegó el código a la ${obra.junta.replace(/^Junta/, "junta")} para que confirme`),
+    ),
   ];
   update((current) => ({
     ...current,
@@ -117,6 +119,38 @@ export function facturar(obra: Obra, hitoId: string, numero: string, valor: numb
     log: [...lineas.reverse(), ...current.log],
   }));
   return pasa;
+}
+
+/** La parte de una obra que espera a la junta con este código. Una parte que no espera a la junta no se encuentra. */
+export function buscarParte(codigo: string, demo: ObrasDemo = readDemo().obras): { obra: Obra; hito: HitoVista } | undefined {
+  const limpio = codigo.replace(/\D/g, "");
+  if (!limpio) return undefined;
+  for (const obra of OBRAS) {
+    const hito = vistaObra(obra, demo, HOY).hitos.find((item) => item.codigo === limpio);
+    if (hito) return hito.estado === "por-junta" ? { obra, hito } : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * La junta confirma con su código que una parte de la obra está hecha, o dice que no coincide con lo que ve. Con su
+ * confirmación la interventoría puede aprobar el acta parcial; sin ella no hay acta ni giro. Devuelve false si la
+ * parte no esperaba a la junta (por ejemplo, porque ya confirmó).
+ */
+export function confirmarJunta(obra: Obra, hitoId: string, estado: Junta["estado"], nota?: string): boolean {
+  const hito = vistaObra(obra, readDemo().obras, HOY).hitos.find((item) => item.id === hitoId);
+  if (!hito || hito.estado !== "por-junta") return false;
+  const junta: Junta = { estado, fecha: HOY, ...(nota ? { nota } : {}) };
+  const what =
+    estado === "confirmado"
+      ? `Confirmó con su código que «${hito.name}» de la obra ${obra.folio} está hecha: la interventoría ya puede aprobar el acta parcial`
+      : `Dijo con su código que «${hito.name}» de la obra ${obra.folio} no coincide con lo que ve${nota ? `: ${nota}` : ""}. No hay acta ni giro hasta que confirme`;
+  update((current) => ({
+    ...current,
+    obras: { ...current.obras, juntas: { ...(current.obras.juntas ?? {}), [`${obra.id}:${hito.id}`]: junta } },
+    log: [log(obra, obra.junta, what), ...current.log],
+  }));
+  return true;
 }
 
 /** Alguien de la comunidad, sin cuenta, dice que algo no coincide con lo que ve. */
