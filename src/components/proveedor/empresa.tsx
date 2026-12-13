@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Cifra } from "@/components/base/cifra";
 import { PageIntro } from "@/components/base/seccion";
@@ -12,8 +12,8 @@ import { RUBRO_ICONS } from "@/components/rubro-icon";
 import { EMERGENCIAS, HOY } from "@/lib/datos";
 import { addProvider, signIn } from "@/lib/demo";
 import { capFor, dateLong, money, RUBRO_IDS, rubroName, type Provider } from "@/lib/llaves";
-import { consultarProveedor, type Avance } from "@/lib/motor/consulta";
-import { FUENTES } from "@/lib/motor/perfil";
+import { consultarProveedor, fuente, type Avance } from "@/lib/motor/consulta";
+import { datosDesdeRues, FUENTES } from "@/lib/motor/perfil";
 import { easeSalida } from "@/lib/motion";
 import {
   BORRADOR_VACIO,
@@ -72,6 +72,47 @@ export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider
   const [sinCroma, setSinCroma] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const turno = useRef(0);
+  // Lo que trae el RUES apenas llega el NIT del registro, para no pedir a mano lo que ya es público.
+  const nitRegistro = !entidad && sesionNit && !esInventada(sesionNit) && !providersOf(demo).some((item) => sameNit(item.nit, sesionNit)) ? sesionNit : null;
+  const [delRues, setDelRues] = useState<{ estado: "consultando" | "listo" | "sin_datos"; texto: string } | null>(() =>
+    nitRegistro ? { estado: "consultando", texto: "Buscando tu empresa en el RUES con el NIT que registraste…" } : null,
+  );
+  useEffect(() => {
+    if (!nitRegistro) return;
+    let vigente = true;
+    fuente("rues", digitsOf(nitRegistro).slice(0, 9)).then((respuesta) => {
+      if (!vigente) return;
+      const rues = datosDesdeRues(respuesta);
+      if (!rues) {
+        setDelRues({
+          estado: "sin_datos",
+          texto: respuesta.estado === "ok" ? "El RUES no tiene una empresa con ese NIT. Escribe sus datos a mano." : "No pudimos consultar el RUES ahora. Escribe los datos a mano: se revisan igual al final.",
+        });
+        return;
+      }
+      // Solo llena lo que sigue vacío y si el NIT no cambió mientras tanto: lo escrito a mano manda.
+      setBorrador((current) =>
+        sameNit(current.nit, nitRegistro)
+          ? {
+              ...current,
+              name: current.name || rues.name,
+              founded: current.founded || rues.founded,
+              sells: current.sells || rues.actividad,
+              rubros: current.rubros.length ? current.rubros : rues.rubros,
+            }
+          : current,
+      );
+      const llenado = [rues.name && "la razón social", rues.founded && "la fecha de constitución", rues.actividad && "lo que vendes", rues.rubros.length && "los rubros"].filter(Boolean) as string[];
+      const lista = llenado.length > 1 ? `${llenado.slice(0, -1).join(", ")} y ${llenado.at(-1)}` : (llenado[0] ?? "");
+      setDelRues({
+        estado: "listo",
+        texto: `Llenamos ${lista} con lo que dice el RUES${rues.ciius.length ? ` (CIIU ${rues.ciius.join(", ")})` : ""}. Revisa que lo que vendes esté en tus palabras${rues.rubros.length ? "" : " y elige tus rubros"}.`,
+      });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [nitRegistro]);
 
   // Las empresas inventadas de la demo se revisan con datos simulados; cualquier otro NIT, en las fuentes oficiales.
   const vivo = !sinCroma && !esInventada(borrador.nit);
@@ -189,6 +230,16 @@ export function Inscripcion({ onSaved, entidad }: { onSaved: (provider: Provider
                 </button>
               ))}
             </div>
+
+            {delRues ? (
+              <p
+                role="status"
+                className={`mb-8 flex items-start gap-2.5 rounded-[18px] px-5 py-4 text-[14.5px] leading-snug ${delRues.estado === "listo" ? "bg-bosque-50 text-bosque-900" : "bg-piedra text-tinta"}`}
+              >
+                {delRues.estado === "consultando" ? <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden /> : null}
+                {delRues.texto}
+              </p>
+            ) : null}
 
             <form
               className="grid gap-x-6 gap-y-7 sm:grid-cols-2"
