@@ -4,12 +4,14 @@ import { ArrowUpRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { Foto } from "@/components/base/foto";
 import { StateIcon } from "@/components/base/llaves";
 import { useDemo } from "@/lib/demo";
 import { money, number } from "@/lib/llaves";
+import { container } from "@/lib/ui";
 import { allPagos } from "@/lib/vista";
 
-import { Llave } from "./llave";
+import { NombreLlave } from "./llave";
 
 /** La entrega de la demo que espera a su junta: agua para Tadó. */
 const FOLIO = "TL-TER-0103";
@@ -38,16 +40,17 @@ export function LlaveRecibido() {
   const unidad = pago.asignacion.unit;
 
   return (
-    <Llave
-      id="llave-recibido"
-      tono="blanco"
-      nombre="Recibido"
-      quien="La gira la junta de acción comunal"
-      texto="Quien recibe confirma con un código que le llega por SMS: lo que llegó de una entrega, o que ve hecha cada parte de una obra. Si dice que llegó menos, el pago se frena y solo se gira lo que llegó."
-    >
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-20">
-        <div className="mx-auto w-full max-w-[20rem] rounded-[44px] bg-tinta p-3 shadow-[0_40px_80px_-40px_rgba(23,33,31,0.6)]">
-          <div className="min-h-[32rem] rounded-[34px] bg-papel px-5 pt-10 pb-6">
+    <section id="llave-recibido" aria-labelledby="llave-recibido-titulo" className="scroll-mt-24 bg-white">
+      <div className={`${container} grid gap-12 py-24 lg:grid-cols-2 lg:gap-0 lg:py-32`}>
+        {/* La foto de una mesa de registro real, y encima el celular de la junta */}
+        <div className="relative">
+          <div className="relative isolate flex h-[min(92svh,46rem)] flex-col overflow-hidden rounded-[36px] bg-noche p-8 md:p-10">
+            <Foto id="comunidad-2" sizes="(min-width: 1024px) 50vw, 100vw" className="-z-10" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/75 via-black/15 to-black/30" />
+            <NombreLlave id="llave-recibido" nombre="Recibido" quien="La gira la junta de acción comunal" claro />
+          </div>
+          <div className="relative z-10 mx-auto -mt-28 w-full max-w-[19rem] rounded-[44px] bg-tinta p-3 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.65)] lg:absolute lg:top-1/2 lg:right-0 lg:mt-0 lg:translate-x-1/2 lg:-translate-y-[42%]">
+          <div className="min-h-[30rem] rounded-[34px] bg-papel px-5 pt-10 pb-6">
             <p className="text-center text-[12px] text-niebla">Mensajes</p>
             <div className="mt-5 max-w-[92%] rounded-[20px] rounded-bl-md bg-white px-4 py-3 text-[14.5px] leading-snug text-tinta shadow-sm">
               Tres Llaves: salió la entrega {pago.entrega.folio} para {lugar}, {number(qty)} {unidad}. Cuando llegue, confírmala con el código{" "}
@@ -75,9 +78,15 @@ export function LlaveRecibido() {
               )}
             </div>
           </div>
+          </div>
         </div>
 
-        <div aria-live="polite">
+        <div aria-live="polite" className="lg:pt-2 lg:pl-[12.5rem]">
+          <p className="max-w-[30rem] text-[clamp(1.05rem,1.35vw,1.2rem)] leading-[1.55] text-niebla">
+            Quien recibe confirma con un código que le llega por SMS: lo que llegó de una entrega, o que ve hecha cada parte de una obra. Si dice que llegó
+            menos, el pago se frena y solo se gira lo que llegó.
+          </p>
+          <div className="mt-10 border-t border-linea pt-10">
           {respuesta === null ? (
             <p className="max-w-[30rem] text-[18px] leading-relaxed text-niebla">
               La entrega de {pago.asignacion.item.toLowerCase()} para {lugar} ya tiene cupo y factura. Solo falta lo que diga la junta. Responde en el celular.
@@ -85,7 +94,7 @@ export function LlaveRecibido() {
           ) : (
             <div>
               <StateIcon state={respuesta === "todo" ? "girada" : "frenada"} className="size-12" />
-              <p className="mt-5 font-display text-[clamp(2rem,3vw,2.8rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-tinta">
+              <p className="mt-5 font-display text-[clamp(1.8rem,2.3vw,2.3rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-tinta">
                 {respuesta === "todo" ? `Giran las tres llaves: salen ${money(total)}` : `Se frena: si coordinación lo libera, salen ${money(parcial)} de ${money(total)}`}
               </p>
               <p className="mt-4 max-w-[34rem] text-[16.5px] leading-relaxed text-niebla">
@@ -104,8 +113,9 @@ export function LlaveRecibido() {
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
-    </Llave>
+    </section>
   );
 }
