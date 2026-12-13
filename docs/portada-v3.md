@@ -56,9 +56,15 @@ Cada sección se construye y se muestra al usuario antes de pasar a la siguiente
      una línea que se llena con el scroll, y la clave «cada cuadro, unos $10 M» en el panel.
    - El tono de un cuadro es el del actor que ejecuta esa plata; cada actor compra con lo suyo (más lo que otros le
      confiaron), así que no se reparte nada entre aportantes.
-5. **Cierre.**
-   - Una foto que se abre hasta llenar la pantalla.
-   - "¿Quién eres?", con cuatro puertas: sigo la plata, recibí una entrega, vendo, compro o coordino.
+5. **Cierre (¿Quién eres?).** `src/components/inicio/cierre.tsx`.
+   - En escritorio la hoja se queda fija: una foto de una entrega de agua se abre desde una ventana redondeada hasta
+     llenar la pantalla, con "¿Quién eres?" encima. Cuando la foto ya pasa detrás del menú, el menú se vuelve claro.
+   - Luego entran, una por una, cuatro puertas en columnas al pie de la foto: sigo la plata (la emergencia, sin
+     cuenta), recibí una entrega (confirmar con el código), vendo (inscribir la empresa) y compro o coordino (entrar al
+     panel). Pasar sobre una puerta sube una hoja papel en su columna y cambia la foto de fondo por la de ese trabajo;
+     el crédito de la foto cambia con ella.
+   - En celular o con movimiento reducido, la foto con el título y debajo una tarjeta por puerta, cada una con su foto.
+   - El pie de página va pegado a la foto (`SiteFooter pegado`).
 
 ## Reglas
 
