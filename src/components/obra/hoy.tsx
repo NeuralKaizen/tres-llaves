@@ -73,7 +73,7 @@ export function tareasDelContratista(vista: ObraVista): Tarea[] {
     }
   }
   // Las anotaciones sin responder van antes del folio: tienen plazo y, vencidas, las ve la entidad.
-  for (const nota of vista.notas.filter((item) => item.estado === "abierta" || item.estado === "vencida")) {
+  for (const nota of vista.notas.filter((item) => (item.para ?? "contratista") === "contratista" && (item.estado === "abierta" || item.estado === "vencida"))) {
     const quien = nota.de === "interventoria" ? "la interventoría" : "la supervisión";
     tareas.push({
       id: `nota-${nota.id}`,
@@ -178,7 +178,20 @@ export function ObraHoyEntidad({ tone = "white" }: { tone?: FranjaTone }) {
   const { obra } = vista;
   const entre = vista.hitos.filter((hito) => hito.estado === "por-acta" || hito.estado === "por-factura");
   const tareas: Tarea[] = [
-    ...vista.alertas.map((alerta) => ({ id: alerta.id, tone: alerta.tone, titulo: alerta.titulo, detalle: alerta.detalle })),
+    // Las alertas que la supervisión puede mover llevan su botón: el requerimiento queda en la bitácora con plazo.
+    ...vista.alertas.map((alerta) => ({
+      id: alerta.id,
+      tone: alerta.tone,
+      titulo: alerta.titulo,
+      detalle: alerta.detalle,
+      ...(alerta.id === "revision-lenta"
+        ? { href: "/compras/obras#anotaciones", accion: "Requerir a la interventoría" }
+        : alerta.id === "racha"
+          ? { href: "/compras/obras#anotaciones", accion: "Requerir al contratista" }
+          : alerta.id.startsWith("nota-")
+            ? { href: "/compras/obras#anotaciones", accion: "Ver la anotación" }
+            : {}),
+    })),
     ...entre.map((hito) => ({
       id: `entre-${hito.id}`,
       tone: "espera" as const,

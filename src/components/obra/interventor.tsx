@@ -350,8 +350,8 @@ export function ObraInterventor({ seccion = "confirmar" }: { seccion?: SeccionIn
       <Capitulo
         tone="white"
         id="anotaciones"
-        title="Tus anotaciones en la bitácora"
-        lead="Lo que le pides al contratista queda escrito con plazo. Él responde, tú aceptas la respuesta y la cierras. La entidad ve las que se vencen."
+        title="Anotaciones y requerimientos"
+        lead="Lo que le pides al contratista queda escrito con plazo. Él responde, tú aceptas la respuesta y la cierras. Lo que la supervisión de la entidad te requiere a ti también llega aquí, y lo respondes tú. La entidad ve las que se vencen."
       >
         <Notas vista={vista} rol="interventoria" who={obra.residenteInterventoria} />
         <div className="mt-12 border-t border-linea pt-10">
