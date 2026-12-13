@@ -13,8 +13,9 @@ import { Logo } from "./logo";
 
 const NAV = [
   { href: "/emergencias", label: "Emergencias" },
-  { href: "/#como-funciona", label: "Cómo funciona" },
-  { href: "/confirmar", label: "Confirmar una entrega" },
+  { href: "/como-funciona", label: "Cómo funciona" },
+  { href: "/trazabilidad", label: "Trazabilidad" },
+  { href: "/confirmar", label: "Confirmar" },
 ];
 
 /**
@@ -64,7 +65,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         <Logo light={light} />
         <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => {
-            const active = item.href !== "/#como-funciona" && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

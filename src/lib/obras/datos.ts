@@ -3,19 +3,19 @@
 
 import { addDays, daysBetween } from "@/lib/llaves";
 
-import type { Acta, Documento, FacturaObra, Hito, Obra, Reporte, Revision } from "./tipos";
+import type { Acta, Documento, FacturaObra, Hito, Junta, Obra, Reporte, Revision } from "./tipos";
 
 export const CONTRATISTA_NIT = "900.000.120-9";
 export const CONTRATISTA_NAME = "Constructora del San Juan S.A.S.";
 export const INTERVENTOR_NAME = "Interventoría de la obra";
 
 const HITOS: Hito[] = [
-  { id: "cerramiento", name: "Cerramiento e instalación de la obra", peso: 10, unit: "metros de cerramiento", unitOne: "metro de cerramiento", qty: 120 },
-  { id: "demolicion", name: "Demolición y retiro de escombros", peso: 15, unit: "m³ de escombro", unitOne: "m³ de escombro", qty: 480 },
-  { id: "cimentacion", name: "Cimentación", peso: 25, unit: "zapatas", unitOne: "zapata", qty: 14 },
-  { id: "estructura", name: "Estructura y muros", peso: 30, unit: "m² de estructura", unitOne: "m² de estructura", qty: 320 },
-  { id: "cubierta", name: "Cubierta", peso: 12, unit: "m² de cubierta", unitOne: "m² de cubierta", qty: 320 },
-  { id: "acabados", name: "Acabados y entrega", peso: 8, unit: "m² de acabados", unitOne: "m² de acabados", qty: 320 },
+  { id: "cerramiento", name: "Cerramiento e instalación de la obra", peso: 10, unit: "metros de cerramiento", unitOne: "metro de cerramiento", qty: 120, codigo: "418205" },
+  { id: "demolicion", name: "Demolición y retiro de escombros", peso: 15, unit: "m³ de escombro", unitOne: "m³ de escombro", qty: 480, codigo: "530917" },
+  { id: "cimentacion", name: "Cimentación", peso: 25, unit: "zapatas", unitOne: "zapata", qty: 14, codigo: "472913" },
+  { id: "estructura", name: "Estructura y muros", peso: 30, unit: "m² de estructura", unitOne: "m² de estructura", qty: 320, codigo: "615028" },
+  { id: "cubierta", name: "Cubierta", peso: 12, unit: "m² de cubierta", unitOne: "m² de cubierta", qty: 320, codigo: "780341" },
+  { id: "acabados", name: "Acabados y entrega", peso: 8, unit: "m² de acabados", unitOne: "m² de acabados", qty: 320, codigo: "903456" },
 ];
 
 const INICIO = "2026-10-19";
@@ -28,8 +28,16 @@ const LLUVIA: Record<string, string> = {
   "2026-11-04": "Lluvia fuerte todo el día: no se pudo cargar escombro",
   "2026-11-11": "El río creció y la vía a la escombrera estuvo cerrada",
 };
-/** Los días en que se fundió una zapata. */
-const FUNDIDAS = ["2026-11-17", "2026-11-19", "2026-11-21", "2026-11-24", "2026-11-26", "2026-11-28", "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-07"];
+/**
+ * Los días en que se fundió una zapata: las catorce, hasta la visita del 3 de diciembre. Así la cimentación queda
+ * completa y confirmada por la interventoría, esperando a la junta.
+ */
+const FUNDIDAS = [
+  "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-24", "2026-11-25",
+  "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03",
+];
+/** Después de la cimentación empieza la estructura: lo reportado aún no lo confirma la interventoría. */
+const FIN_CIMENTACION = "2026-12-03";
 
 const esDomingo = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
 
@@ -42,6 +50,9 @@ function reporteDe(obra: string, fecha: string): Reporte | null {
   }
   if (fecha <= "2026-11-14") {
     return { ...base, trabajado: true, texto: "Demolición de muros agrietados y cargue de escombro a la escombrera autorizada", hito: "demolicion", cantidad: 30, personal: 12, maquinaria: "Retroexcavadora y dos volquetas" };
+  }
+  if (fecha > FIN_CIMENTACION) {
+    return { ...base, trabajado: true, texto: "Armado de columnas y levante de muros en bloque sobre la cimentación", hito: "estructura", cantidad: 16, personal: 16, maquinaria: "Mezcladora y andamios" };
   }
   const fundida = FUNDIDAS.includes(fecha);
   return {
@@ -147,6 +158,9 @@ const ACTAS: Acta[] = PAGADOS.map((item, index) => {
   return { id: `${ID}-acta-${index + 1}`, obra: ID, hito: hito.id, numero: index + 1, fecha: item.acta, por: INTERVENTOR_NAME, cantidad: hito.qty, valor: valorDe(hito) };
 });
 
+/** La junta de ejemplo confirmó cada parte pagada el mismo día de la visita que la completó. */
+const JUNTAS: Record<string, Junta> = Object.fromEntries(PAGADOS.map((item) => [item.hito, { estado: "confirmado" as const, fecha: item.acta }]));
+
 const FACTURAS: FacturaObra[] = PAGADOS.map((item, index) => ({
   id: `${ID}-${item.factura}`,
   obra: ID,
@@ -170,6 +184,7 @@ export const OBRAS: Obra[] = [
     contratista: CONTRATISTA_NIT,
     contratistaName: CONTRATISTA_NAME,
     interventor: INTERVENTOR_NAME,
+    junta: "Junta de Acción Comunal del barrio Centro de Nóvita",
     valor: VALOR,
     contrato: { numero: "041 de 2026", firmado: "2026-10-09", registro: "2026-10-13", actaInicio: INICIO },
     documentos: DOCUMENTOS,
@@ -177,6 +192,7 @@ export const OBRAS: Obra[] = [
     plazo: 120,
     hitos: HITOS,
     ...armar(ID),
+    juntas: JUNTAS,
     actas: ACTAS,
     facturas: FACTURAS,
   },

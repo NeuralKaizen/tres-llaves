@@ -13,14 +13,15 @@ const COLUMNS = [
   {
     title: "Participa",
     links: [
-      { href: "/confirmar", label: "Confirma una entrega" },
+      { href: "/confirmar", label: "Confirma una entrega u obra" },
       { href: "/portal?registro", label: "Postula tu empresa" },
     ],
   },
   {
     title: "La plataforma",
     links: [
-      { href: "/#como-funciona", label: "Cómo funciona" },
+      { href: "/como-funciona", label: "Cómo funciona" },
+      { href: "/trazabilidad", label: "Trazabilidad" },
       { href: "/portal", label: "Entrar" },
       { href: "/creditos", label: "Créditos de las fotos" },
     ],

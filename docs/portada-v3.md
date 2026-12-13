@@ -94,7 +94,7 @@ Cada sección se construye y se muestra al usuario antes de pasar a la siguiente
 
 ## Fuera de la portada por ahora
 
-- **Sigue la plata (trazabilidad)**, `src/components/inicio/sigue-la-plata.tsx`. La hizo Camila el 12 de diciembre y
+- **Sigue la plata (trazabilidad)**, `src/components/trazabilidad/sigue-la-plata.tsx` (desde el 13 de diciembre vive en `/trazabilidad`). La hizo Camila el 12 de diciembre y
   el usuario la sacó de la portada ese mismo día: sus cinco paradas (quién la puso, quién la compra, en qué, dónde
   llega y cómo va) van a una sección propia de trazabilidad. El componente queda en el repo, sin usar.
 

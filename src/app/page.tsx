@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/shell/site-header";
 /**
  * La portada sigue el recorrido de GeoAid (ver docs/portada-v3.md): el carrusel de emergencias, el viaje de un peso de
  * lado, la maqueta de papel de dónde falta ayuda y el cierre, con una puerta para cada quien llega. «Sigue la plata»
- * (sigue-la-plata.tsx) salió de la portada: sus cinco paradas van a una sección propia de trazabilidad.
+ * salió de la portada: sus cinco paradas viven en /trazabilidad (components/trazabilidad/sigue-la-plata.tsx).
  */
 export default function Inicio() {
   return (

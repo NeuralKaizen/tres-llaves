@@ -82,6 +82,14 @@ export function tareasDelContratista(vista: ObraVista): Tarea[] {
       accion: "Reportar hoy",
     });
   }
+  for (const hito of vista.hitos.filter((item) => item.estado === "por-junta")) {
+    tareas.push({
+      id: `junta-${hito.id}`,
+      tone: "neutral",
+      titulo: `«${hito.name}» espera a la junta`,
+      detalle: "La interventoría lo confirmó completo. Falta que la junta del barrio confirme con su código; después viene el acta y con ella presentas la factura.",
+    });
+  }
   for (const hito of vista.hitos.filter((item) => item.estado === "por-acta")) {
     tareas.push({
       id: `acta-${hito.id}`,
@@ -154,7 +162,7 @@ export function ObraHoyEntidad({ tone = "white" }: { tone?: FranjaTone }) {
       titulo: `«${hito.name}» está entre el acta y la factura`,
       detalle:
         hito.estado === "por-acta"
-          ? "Está completo y confirmado en el sitio. Falta que la interventoría apruebe su acta parcial."
+          ? "Está completo, confirmado en el sitio y por la junta. Falta que la interventoría apruebe su acta parcial."
           : `Tiene acta aprobada por ${money(hito.valor)}. El pago sale cuando el contratista presente una factura igual al acta.`,
     })),
   ];

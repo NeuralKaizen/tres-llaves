@@ -15,7 +15,7 @@ import { useObra } from "@/lib/obras/flujo";
 import { button } from "@/lib/ui";
 
 import { Expediente } from "./expediente";
-import { Alertas, Avance, Hitos, Ruta } from "./partes";
+import { Alertas, Avance, CodigosJunta, Hitos, Ruta } from "./partes";
 
 /** La obra que contrató esta entidad en la emergencia que está viendo: en qué va, o su expediente. */
 export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expediente" }) {
@@ -64,6 +64,12 @@ export function ObraEntidad({ seccion = "obra" }: { seccion?: "obra" | "expedien
       {vista.alertas.length > 0 ? (
         <Capitulo tone="white" id="alertas" title="Alertas de la obra" lead="Se calculan solas con lo que se reporta, se confirma y se factura.">
           <Alertas vista={vista} />
+        </Capitulo>
+      ) : null}
+
+      {vista.hitos.some((hito) => hito.estado === "por-junta") ? (
+        <Capitulo tone="white" id="junta" title="Esperan a la junta" lead="La interventoría ya los confirmó completos. Con su código, la junta del barrio dice si los ve hechos: es la tercera llave de la obra.">
+          <CodigosJunta vista={vista} />
         </Capitulo>
       ) : null}
 

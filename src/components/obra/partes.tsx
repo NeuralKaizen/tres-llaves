@@ -4,11 +4,12 @@
 // con su precio pactado y su pago, la ruta completa de la plata, la tira de días y la fila de un reporte.
 
 import { Camera, MapPin } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { dateLong, dateShort, money, number, pesos, when } from "@/lib/llaves";
 import type { EstadoDia, EstadoReporte, HitoVista, ObraVista, ReporteVista } from "@/lib/obras/calculo";
-import { chip, dot, rows, type Tone } from "@/lib/ui";
+import { button, chip, dot, rows, type Tone } from "@/lib/ui";
 
 const HATCH = "bg-[repeating-linear-gradient(135deg,var(--color-maiz-400)_0_3px,transparent_3px_7px)]";
 
@@ -93,7 +94,11 @@ function pagoDe(hito: HitoVista): { label: string; tone: Tone; note: string } {
     case "por-factura":
       return { label: "Espera la factura", tone: "espera", note: `${acta}. Falta que el contratista presente la factura por ${money(hito.valor)}` };
     case "por-acta":
-      return { label: "Espera el acta", tone: "espera", note: "Completo y confirmado en el sitio. Falta que la interventoría apruebe el acta parcial" };
+      return { label: "Espera el acta", tone: "espera", note: "Completo, confirmado en el sitio y por la junta. Falta que la interventoría apruebe el acta parcial" };
+    case "por-junta":
+      return hito.junta?.estado === "no-coincide"
+        ? { label: "La junta dice que no", tone: "alerta", note: `Completo y confirmado en el sitio, pero la junta dice que no coincide con lo que ve${hito.junta.nota ? `: «${hito.junta.nota}»` : ""}. No hay acta hasta que confirme` }
+        : { label: "Espera a la junta", tone: "espera", note: "Completo y confirmado en el sitio. Falta que la junta del barrio confirme con su código; sin eso no hay acta ni giro" };
     case "en-obra":
       return { label: "En obra", tone: "neutral", note: `Falta confirmar ${medida(hito.qty - hito.confirmado, hito)} para que pueda tener acta` };
     default:
@@ -141,9 +146,9 @@ export function Hitos({ vista }: { vista: ObraVista }) {
 
 /* ---------- La ruta de un pago ---------- */
 
-export type Parte = "contratista" | "interventoria" | "contratante";
+export type Parte = "contratista" | "interventoria" | "contratante" | "junta";
 
-const QUIEN: Record<Parte, string> = { contratista: "El contratista", interventoria: "La interventoría", contratante: "Quien contrata" };
+const QUIEN: Record<Parte, string> = { contratista: "El contratista", interventoria: "La interventoría", contratante: "Quien contrata", junta: "La junta del barrio" };
 
 /**
  * El camino completo de la plata de una obra, en el orden en que pasa: primero se pacta el precio, después se
@@ -154,6 +159,7 @@ export function Ruta({ vista, yo }: { vista: ObraVista; yo?: Parte }) {
   const cuenta = (...estados: HitoVista["estado"][]) => hitos.filter((hito) => estados.includes(hito.estado)).length;
   const conActa = cuenta("por-factura", "frenado", "girado");
   const porActa = cuenta("por-acta");
+  const porJunta = cuenta("por-junta");
   const frenadas = cuenta("frenado");
   const pasos: { quien: Parte[]; titulo: string; detalle: string }[] = [
     {
@@ -177,9 +183,14 @@ export function Ruta({ vista, yo }: { vista: ObraVista; yo?: Parte }) {
       detalle: vista.pendientes.length ? `${vista.pendientes.length === 1 ? "Un reporte espera" : `${vista.pendientes.length} reportes esperan`} su visita. Solo lo confirmado cuenta como avance.` : "Todo lo reportado está confirmado. Solo lo confirmado cuenta como avance.",
     },
     {
+      quien: ["junta"],
+      titulo: "La junta del barrio confirma con su código",
+      detalle: `Cuando la interventoría confirma un hito completo, a la ${obra.junta.replace(/^Junta/, "junta")} le llega un código. Con él dice si lo ve hecho. Sin su confirmación no hay acta ni giro${porJunta ? `: ${porJunta === 1 ? "un hito la espera" : `${porJunta} hitos la esperan`}` : ""}.`,
+    },
+    {
       quien: ["interventoria"],
       titulo: "La interventoría aprueba el acta parcial de obra",
-      detalle: `Cuando un hito está completo y confirmado, su acta dice cuánto se recibe y cuánto vale a los precios pactados. Van ${conActa} ${conActa === 1 ? "acta aprobada" : "actas aprobadas"}${porActa ? ` y ${porActa === 1 ? "un hito espera" : `${porActa} hitos esperan`} la suya` : ""}.`,
+      detalle: `Cuando un hito está completo, confirmado en el sitio y por la junta, su acta dice cuánto se recibe y cuánto vale a los precios pactados. Van ${conActa} ${conActa === 1 ? "acta aprobada" : "actas aprobadas"}${porActa ? ` y ${porActa === 1 ? "un hito espera" : `${porActa} hitos esperan`} la suya` : ""}.`,
     },
     {
       quien: ["contratista"],
@@ -189,7 +200,7 @@ export function Ruta({ vista, yo }: { vista: ObraVista; yo?: Parte }) {
     {
       quien: ["contratante"],
       titulo: "Sale el pago del hito",
-      detalle: `Con las tres llaves: cupo (el contrato y su plata separada), recibido (el acta aprobada) y datos (la factura igual al acta). Se han girado ${money(vista.giradoValor)} de ${money(obra.valor)}.`,
+      detalle: `Con las tres llaves: cupo (el contrato y su plata separada), recibido (la junta y el acta aprobada) y datos (la factura igual al acta). Se han girado ${money(vista.giradoValor)} de ${money(obra.valor)}.`,
     },
   ];
   return (
@@ -301,5 +312,37 @@ export function ReporteFila({ reporte, children }: { reporte: ReporteVista; chil
         {children ? <div className="mt-4">{children}</div> : null}
       </div>
     </li>
+  );
+}
+
+/* ---------- El código de la junta ---------- */
+
+/**
+ * Los hitos que esperan a la junta, con su código. En la plataforma real el código le llega a la junta por SMS; en la
+ * demo lo ven quien contrata y la interventoría, para poder probar la confirmación.
+ */
+export function CodigosJunta({ vista }: { vista: ObraVista }) {
+  const esperan = vista.hitos.filter((hito) => hito.estado === "por-junta" && hito.codigo);
+  if (esperan.length === 0) return null;
+  return (
+    <ul className={rows}>
+      {esperan.map((hito) => (
+        <li key={hito.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5">
+          <div className="min-w-0">
+            <p className="text-[17px] font-semibold text-tinta">«{hito.name}»</p>
+            <p className="mt-1 text-[14px] leading-snug text-niebla">
+              {hito.junta?.estado === "no-coincide" ? `La junta dijo que no coincide${hito.junta.nota ? `: «${hito.junta.nota}»` : ""}. ` : ""}
+              Código de la {vista.obra.junta.replace(/^Junta/, "junta")}. En la plataforma real le llega por SMS.
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="num font-display text-[28px] font-semibold tracking-[0.08em] text-tinta">{hito.codigo}</span>
+            <Link href={`/confirmar?codigo=${hito.codigo}`} className={button({ variant: "secondary", size: "sm" })}>
+              Confirmar como la junta
+            </Link>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
