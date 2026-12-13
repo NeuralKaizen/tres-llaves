@@ -39,7 +39,24 @@ Cada sección se construye y se muestra al usuario antes de pasar a la siguiente
    - MapLibre con relieve y foto satelital reales, no Three.js.
    - Cada municipio lleva una columna con lo que le falta. La cámara vuela de un municipio a otro con el scroll.
    - Al hacer clic en un municipio se abre su resumen: qué pidió, qué se pagó, qué está frenado y el enlace.
-4. **Cierre.**
+4. **Sigue la plata (trazabilidad).** Agregada el 12 de diciembre de 2026, a pedido del usuario. La primera versión
+   (columnas y una tabla de folios) se descartó: era quieta y no se parecía al resto de la portada.
+   - Hoja fija verde oscura que sube sobre el mapa. Toda la caja del terremoto en cuadros de unos $10 M, cada uno
+     atado a un pago real o al saldo de quien ejecuta la plata. Se pintan en un `<canvas>`.
+   - Al bajar, los cuadros viajan y se reordenan en cinco paradas: quién puso la plata (un bloque, con el tono de
+     cada actor), quién la compra (lleno lo asignado, vacío el saldo), en qué rubro, en qué municipio y cómo va
+     (girado, por girar, frenado; lo frenado late). El panel de la izquierda dice qué se ve, con sus cifras, y los
+     botones de abajo saltan a una parada.
+   - Pasar sobre un cuadro ilumina los demás cuadros de su pago y muestra la ficha: folio, qué es, proveedor, monto,
+     su rastro (asignado, facturado, recibido, girado, con fechas) y por qué se frenó. Tocarlo abre el pago.
+   - En celular o con movimiento reducido la hoja no se fija: las paradas se eligen con los botones.
+   - Diseño (segunda vuelta, pedida por el usuario): fondo verde hondo con luz suave, un tinte del verde de la marca
+     por actor, la caja con cada actor nombrado a la altura de su franja, columnas con su cifra encima y su nombre y
+     porcentaje de la caja debajo, líneas de referencia punteadas con su cifra al margen, índice numerado 01–05 con
+     una línea que se llena con el scroll, y la clave «cada cuadro, unos $10 M» en el panel.
+   - El tono de un cuadro es el del actor que ejecuta esa plata; cada actor compra con lo suyo (más lo que otros le
+     confiaron), así que no se reparte nada entre aportantes.
+5. **Cierre.**
    - Una foto que se abre hasta llenar la pantalla.
    - "¿Quién eres?", con cuatro puertas: sigo la plata, recibí una entrega, vendo, compro o coordino.
 
