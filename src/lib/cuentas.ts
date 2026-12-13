@@ -1,5 +1,4 @@
-// Las cuentas de ejemplo para entrar. El ingreso es simulado: cada cuenta tiene un correo de mentira (dominio .demo) y
-// todas comparten la contraseña de la demo. No hay servidor de cuentas: la sesión vive en el navegador.
+// Las cuentas de ejemplo para entrar. El ingreso es simulado: basta con elegir una.
 
 import type { EmergenciaId } from "@/lib/datos";
 
@@ -9,8 +8,6 @@ export interface Account {
   id: string;
   role: Role;
   name: string;
-  /** El correo con el que entra. Dominio .demo: no existe ni recibe correo. */
-  email: string;
   /** Lo que hace esta cuenta, en una línea. */
   detail: string;
   /** El actor que aporta y compra, para las cuentas de compras. */
@@ -55,7 +52,6 @@ export const ACCOUNTS: Account[] = [
     id: "coordinacion",
     role: "coordinacion",
     name: "Coordinación de la emergencia",
-    email: "coordinacion@emergencia.demo",
     detail: "Prioriza las necesidades, fija los topes y decide los pagos frenados",
     emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
   },
@@ -64,7 +60,6 @@ export const ACCOUNTS: Account[] = [
     role: "compras",
     actor: "fondo",
     name: "Fondo nacional de la emergencia",
-    email: "compras@fondonacional.demo",
     detail: "Aporta, publica y asigna en las tres emergencias. No firma el cupo",
     emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
   },
@@ -74,7 +69,6 @@ export const ACCOUNTS: Account[] = [
     actor: "fondo",
     firma: true,
     name: "Ordenador del gasto del Fondo nacional",
-    email: "ordenador@fondonacional.demo",
     detail: "Firma el cupo de lo que asignó la cuenta de compras del Fondo. No asigna",
     emergencias: ["terremoto-2026", "mojana-2026", "atrato-2025"],
   },
@@ -83,7 +77,6 @@ export const ACCOUNTS: Account[] = [
     role: "compras",
     actor: "gobernacion-choco",
     name: "Gobernación del Chocó",
-    email: "compras@gobernacionchoco.demo",
     detail: "Aporta y compra en el terremoto y en el Atrato",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
@@ -93,7 +86,6 @@ export const ACCOUNTS: Account[] = [
     actor: "gobernacion-choco",
     firma: true,
     name: "Ordenador del gasto de la Gobernación del Chocó",
-    email: "ordenador@gobernacionchoco.demo",
     detail: "Firma el cupo de lo que asignó la cuenta de compras de la Gobernación. No asigna",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
@@ -102,7 +94,6 @@ export const ACCOUNTS: Account[] = [
     role: "compras",
     actor: "fundacion-pacifico",
     name: "Fundación Manos del Pacífico",
-    email: "compras@manosdelpacifico.demo",
     detail: "Ejecuta su aporte y las donaciones de personas",
     emergencias: ["terremoto-2026"],
   },
@@ -112,7 +103,6 @@ export const ACCOUNTS: Account[] = [
     actor: "fundacion-pacifico",
     firma: true,
     name: "Representante legal de la Fundación Manos del Pacífico",
-    email: "representante@manosdelpacifico.demo",
     detail: "Firma el cupo de lo que asignó la cuenta de compras de la Fundación. No asigna",
     emergencias: ["terremoto-2026"],
   },
@@ -121,7 +111,6 @@ export const ACCOUNTS: Account[] = [
     role: "compras",
     actor: "cooperacion",
     name: "Cooperación internacional",
-    email: "compras@cooperacion.demo",
     detail: "Aporta por convenio y compra en el terremoto y en el Atrato",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
@@ -131,7 +120,6 @@ export const ACCOUNTS: Account[] = [
     actor: "cooperacion",
     firma: true,
     name: "Oficial de programa de Cooperación internacional",
-    email: "programa@cooperacion.demo",
     detail: "Firma el cupo de lo que asignó la cuenta de compras de Cooperación. No asigna",
     emergencias: ["terremoto-2026", "atrato-2025"],
   },
@@ -140,7 +128,6 @@ export const ACCOUNTS: Account[] = [
     role: "proveedor",
     nit: "900.000.101-1",
     name: "Distribuidora Río Sipí S.A.S.",
-    email: "ventas@riosipi.demo",
     detail: "Vende agua potable. Validada desde el día 4 del terremoto",
     emergencias: ["terremoto-2026"],
   },
@@ -149,7 +136,6 @@ export const ACCOUNTS: Account[] = [
     role: "proveedor",
     nit: "900.000.103-3",
     name: "Droguería Andágueda S.A.S.",
-    email: "ventas@drogueriaandagueda.demo",
     detail: "Vende botiquines. Tiene una entrega que espera su factura",
     emergencias: ["terremoto-2026"],
   },
@@ -159,7 +145,6 @@ export const ACCOUNTS: Account[] = [
     nit: "900.000.120-9",
     home: "/proveedor/obra",
     name: "Constructora del San Juan S.A.S.",
-    email: "obra@constructorasanjuan.demo",
     detail: "Reconstruye el puesto de salud de Nóvita. Reporta cada día el avance de la obra",
     emergencias: ["terremoto-2026"],
   },
@@ -167,7 +152,6 @@ export const ACCOUNTS: Account[] = [
     id: "interventoria-obra",
     role: "interventoria",
     name: "Interventoría de la obra",
-    email: "interventoria@obranovita.demo",
     detail: "Visita la obra de Nóvita y confirma lo que reportó el contratista",
     emergencias: ["terremoto-2026"],
   },
@@ -175,26 +159,12 @@ export const ACCOUNTS: Account[] = [
     id: "empresa-nueva",
     role: "proveedor",
     name: "Una empresa que aún no se inscribe",
-    email: "hola@empresanueva.demo",
     detail: "Inscríbela y mira con qué tope queda",
     emergencias: ["terremoto-2026", "mojana-2026"],
   },
 ];
 
 export const findAccount = (id: string) => ACCOUNTS.find((account) => account.id === id);
-
-/**
- * A dónde lleva «Regístrate como proveedor». Por ahora, la inscripción de empresa de la demo; cuando llegue la página de
- * registro de proveedores, se cambia solo esta línea.
- */
-export const REGISTRO_PROVEEDOR = "/entrar?cuenta=empresa-nueva&siguiente=/proveedor/empresa";
-
-/** La contraseña de todas las cuentas de la demo. Se muestra en /entrar: no protege nada. */
-export const CLAVE_DEMO = "tresllaves2026";
-
-/** La cuenta con ese correo y la contraseña de la demo, o nada. */
-export const accountFor = (email: string, clave: string) =>
-  clave === CLAVE_DEMO ? ACCOUNTS.find((account) => account.email === email.trim().toLowerCase()) : undefined;
 
 /** La cuenta que firma el cupo de un actor: su ordenador del gasto. */
 export const firmanteDe = (actor: string) => ACCOUNTS.find((account) => account.firma && account.actor === actor);
